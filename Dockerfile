@@ -10,7 +10,7 @@ RUN CGO_ENABLED=0 GOWORK=off go build -mod=vendor -trimpath -buildvcs=false \
  && mkdir -p /out/data /out/codex
 
 # The Codex binary is static, so its container needs neither Node nor a shell.
-FROM node:22-alpine AS codex-cli
+FROM node:26-alpine AS codex-cli
 ARG CODEX_VERSION=0.180.0
 ARG TARGETARCH
 WORKDIR /cli
