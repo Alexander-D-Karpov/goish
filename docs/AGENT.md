@@ -1,0 +1,70 @@
+# The agent
+
+## What it does
+
+| Work | When | Result |
+| --- | --- | --- |
+| Analysis | a report of the project team, or any report after a maintainer presses "Let the agent look" | title, type, description, priority, estimate, checks, similar issues, a note about code |
+| Chat | you write in "Codex → Chat" | issues, epics, comments, answers with sources, new decisions |
+| Plan | "Break down with Codex" in an epic, story or issue | a tree that you edit before anything is created |
+| Memory | 90 seconds after the team wrote something | decisions, constraints, conventions and facts |
+
+**Reports of other people wait.** The agent starts by itself only when the author runs the project: the owner, a maintainer or an administrator. Everybody else's text waits in the inbox under "Needs permission". New text from the author after your permission needs a new one.
+
+## How it looks around
+
+Codex answers with JSON that has three fields: `note` is one sentence for you, `look` lists what it wants to see, `answer` is the result. goish carries out the requests and asks again, at most 8 rounds with 5 requests each.
+
+| Request | Gives |
+| --- | --- |
+| `recall` | entries of the memory |
+| `find_issues`, `read_issue` | issues with discussion, commits and links |
+| `list_files`, `search_code`, `read_file` | the newest revision of the branch |
+| `commits`, `read_commit` | history and changes |
+
+All of them only read. They work inside the projects of the task and with the rights of one person: a guest for text that everybody will see, the owner for the private note, you in the chat. The code comes as an archive of one commit, stays in memory and is never written to disk or run.
+
+Every step is stored and shown at once: under the message in the chat, in the issue, and for all projects in "Codex → What the agent does". Steps in a private repository are visible only to people who may read it.
+
+### What it never sees
+
+- files with names like `.env`, `*.pem`, `*secret*`, `*token*`, `*password*`, `vendor/`, `node_modules/`, builds;
+- lines that look like a key or a password, they are replaced with a mark;
+- folders outside "Folders" in the project settings;
+- ideas, personal plans, mail addresses, other projects.
+
+## The memory
+
+"Project → Memory" shows everything the agent knows, in four columns or over time. The search there orders entries exactly as the agent gets them, so you can check what it will recall.
+
+- An entry comes from people of the project only: comments, issues, results and the chat. A stranger's words never count, whatever they say.
+- Each automatic entry must quote the text word for word. goish compares the quote with the source and drops the entry when it does not match. Anything that looks like a secret is dropped too.
+- A new decision replaces the old one, the old one stays in the history. Every change can be taken back.
+- "Asks before it remembers" in the settings puts new entries under "To approve".
+- Pinned entries are always at hand, up to 20.
+- Issues show the decisions behind them, entries show the issues made with them.
+
+**Public projects.** Text prepared for everybody uses only entries marked "Allow in public issues" and those that came from public comments. When the chat relies on a closed entry or closed code in a public project, the issue waits for your click instead of being created at once.
+
+"Read the whole history" starts from the first issue. It costs tokens and respects the daily limits.
+
+## Prompts
+
+They are plain Markdown in [internal/triage/prompts](../internal/triage/prompts):
+
+| File | Purpose |
+| --- | --- |
+| `base.md` | whom to trust, how to work in steps, how to write |
+| `tools.md` | what can be looked up |
+| `memory.md` | how to use decisions |
+| `tasks.md` | what a good issue looks like, sections by type, priority, estimates, how to split work |
+| `triage.md`, `note.md`, `plan.md`, `chat.md` | the task at hand |
+| `lessons.md`, `learn.md` | what belongs to the memory |
+
+"Rules for the agent" in the project settings add to them: names, labels, what to always check. The shape of answers is in [api/schemas](../api/schemas), goish checks every answer again and asks once more when it is broken.
+
+## Limits
+
+Each project has runs and tokens per day, the whole server has its own. One run stops looking around after 400,000 tokens. When a limit is reached, work waits for the next day, nothing is lost. Tokens of every run are on the activity page and in the metrics `goish_codex_*`.
+
+Text of issues and pieces of code go to OpenAI. Leave the agent off in projects whose data must stay on your server.

@@ -1,0 +1,86 @@
+{{define "head"}}<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{.Title}}{{if ne .Title "goish"}} | goish{{end}}</title>
+<meta name="description" content="{{.Meta.Description}}">
+{{if .Meta.Index}}<link rel="canonical" href="{{.Meta.URL}}">{{else}}<meta name="robots" content="noindex">{{end}}
+<meta property="og:site_name" content="goish">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{.Meta.Title}}">
+<meta property="og:description" content="{{.Meta.Description}}">
+<meta property="og:url" content="{{.Meta.URL}}">
+<meta property="og:image" content="{{.Meta.Image}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f6">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131417">
+<link rel="icon" href="{{asset "img/icon.svg"}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{asset "img/icon-192.png"}}">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="{{asset "fonts/golos-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{asset "css/app.css"}}">
+{{if not .User}}<script nonce="{{.Nonce}}">try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t } catch {}</script>{{end}}
+<script type="importmap" nonce="{{.Nonce}}">{{imports}}</script>
+<script type="module" src="{{asset "js/app.js"}}"></script>{{end}}
+
+{{define "body"}}<body class="app" data-page="{{.Name}}" data-csrf="{{.CSRF}}" data-user="{{with .User}}{{.ID}}{{end}}" data-keys="{{with .User}}{{if .Shortcuts}}1{{end}}{{end}}" data-push="{{.PushKey}}"{{with .Project}} data-project="{{.ID}}" data-key="{{.Key}}"{{end}}>
+<a class="btn skip" href="#main">{{t "Skip to content"}}</a>{{end}}
+
+{{define "layout"}}<!doctype html>
+<html lang="{{lang}}"{{if ne .Theme "system"}} data-theme="{{.Theme}}"{{end}}>
+<head>{{template "head" .}}</head>
+{{template "body" .}}
+<div class="frame{{if .Quiet}} quiet{{end}}">
+{{template "part/side" .}}
+<main class="main" id="main">{{.Body}}</main>
+{{template "tabbar" .}}
+</div>
+<div class="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>{{end}}
+
+{{define "bare"}}<!doctype html>
+<html lang="{{lang}}"{{if ne .Theme "system"}} data-theme="{{.Theme}}"{{end}}>
+<head>{{template "head" .}}</head>
+{{template "body" .}}
+<header class="top"><a class="brand" href="/">goish</a>
+<span class="grow"></span>
+<button class="btn plain icon" type="button" data-theme-switch aria-label="{{t "Switch theme"}}">{{template "i" "moon"}}</button>
+{{with .User}}<a class="btn plain" href="/">{{template "who" (dict "ID" .ID "Name" .Login)}}{{.Login}}</a>{{else}}<a class="btn primary" href="/login?next={{$.Here}}">{{t "Sign in"}}</a>{{end}}
+</header>
+<main id="main">{{.Body}}</main>
+<div class="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>{{end}}
+
+{{define "part/side"}}<aside class="side" id="part-side">
+<a class="brand" href="/">goish</a>
+<a class="find" href="/search" data-palette>{{template "i" "search"}}<span class="grow">{{t "Search or key"}}</span><span class="kbd">/</span></a>
+{{$on := on .Name}}
+<nav class="nav" aria-label="{{t "Main"}}">
+{{if .User}}<a href="/"{{if eq $on "plan"}} aria-current="page"{{end}}>{{template "i" "board"}}{{t "My plan"}}{{with .Counters.Overdue}}<b class="danger">{{.}}</b>{{end}}</a>
+<a href="{{if and .Counters.Unread (not .Counters.Triage)}}/inbox/notifications{{else}}/inbox{{end}}"{{if eq $on "inbox"}} aria-current="page"{{end}}>{{template "i" "inbox"}}{{t "Inbox"}}{{$sum := total .Counters.Triage .Counters.Unread}}{{if $sum}}<b>{{$sum}}</b>{{end}}</a>
+<a href="/ideas"{{if eq $on "ideas"}} aria-current="page"{{end}}>{{template "i" "idea"}}{{t "Ideas"}}</a>
+<a href="/favorites"{{if eq $on "favorites"}} aria-current="page"{{end}}>{{template "i" "star"}}{{t "Favorites"}}</a>
+<a href="/projects"{{if eq $on "projects"}} aria-current="page"{{end}}>{{template "i" "grid"}}{{t "Projects"}}</a>
+{{if .User.Chat}}<a href="/codex"{{if eq $on "codex"}} aria-current="page"{{end}}>{{template "i" "scan"}}Codex</a>{{end}}
+{{if .User.Admin}}<a href="/admin"{{if eq $on "admin"}} aria-current="page"{{end}}>{{template "i" "gear"}}{{t "Admin"}}</a>{{end}}
+{{else}}<a href="/">{{template "i" "grid"}}{{t "Public projects"}}</a>{{end}}
+</nav>
+{{if .Pinned}}<div class="side-h"><span>{{t "Pinned"}}</span></div>
+<nav class="nav" aria-label="{{t "Pinned projects"}}">{{range .Pinned}}<a class="hue-{{.Hue}}" href="/p/{{.Key}}/board"{{if and $.Quiet (same $.Project .Key)}} aria-current="page"{{end}}><span class="pk" aria-hidden="true"></span><span class="cut">{{.Name}}</span>{{with .Open}}<b>{{.}}</b>{{end}}</a>{{end}}</nav>{{end}}
+<div class="side-foot">{{with .User}}<a class="btn plain grow" href="/settings" style="justify-content: flex-start; padding: 0 6px">{{template "who" (dict "ID" .ID "Name" .Login)}}<span class="cut">{{.Name}}</span></a>{{else}}<a class="btn primary grow" href="/login?next={{$.Here}}">{{t "Sign in"}}</a>{{end}}
+<button class="btn plain icon" type="button" data-theme-switch aria-label="{{t "Switch theme"}}">{{template "i" "moon"}}</button></div>
+</aside>{{end}}
+
+{{define "tabbar"}}{{$on := on .Name}}{{if .User}}<nav class="tabbar" aria-label="{{t "Main"}}">
+<a href="/"{{if eq $on "plan"}} aria-current="page"{{end}}>{{template "i" "board"}}{{t "Plan"}}</a>
+<a href="/inbox"{{if eq $on "inbox"}} aria-current="page"{{end}}>{{template "i" "inbox"}}{{t "Inbox"}}</a>
+<a class="new" href="/new{{with .Project}}?project={{.Key}}{{end}}" data-modal>{{template "i" "plus"}}{{t "Create"}}</a>
+<a href="/ideas"{{if eq $on "ideas"}} aria-current="page"{{end}}>{{template "i" "idea"}}{{t "Ideas"}}</a>
+<a href="/search"{{if eq $on "search"}} aria-current="page"{{end}}>{{template "i" "search"}}{{t "Search"}}</a>
+</nav>{{end}}{{end}}
+
+{{define "me"}}{{with .User}}<a class="who me menu only-m" href="/menu" aria-label="{{t "Projects and settings"}}">{{initial .Name}}</a>{{end}}{{end}}
+
+{{define "new"}}<a class="btn primary wide" href="/new{{with .Project}}?project={{.Key}}{{end}}" data-modal>{{template "i" "plus"}}{{t "New issue"}}</a>{{end}}

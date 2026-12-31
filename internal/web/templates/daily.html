@@ -1,0 +1,207 @@
+{{define "scope"}}{{$h := .Here}}<div class="seg" role="group" aria-label="{{t "Scope"}}">
+<a href="/"{{if and (eq .Name "plan") (eq .Data.Mode "plan")}} aria-current="page"{{end}}>{{t "My plan"}}</a>
+<a href="/assigned">{{t "Assigned to me"}}</a>
+<a href="/all"{{if and (eq .Name "plan") (eq .Data.Mode "projects")}} aria-current="page"{{end}}>{{t "All projects"}}</a></div>{{end}}
+
+{{define "filter-form"}}{{$f := .Data.Filter}}<form class="stack" method="get" action="{{.Path}}" style="min-width: 270px; padding: 8px">
+<label class="field"><span class="label">{{t "Text"}}</span><input class="input" name="q" value="{{$f.Search}}"></label>
+<label class="field"><span class="label">{{t "Type"}}</span><select class="input" name="type"><option value="">{{t "Any"}}</option>{{range types}}<option value="{{.}}"{{if has $f.Types .}} selected{{end}}>{{typeName .}}</option>{{end}}</select></label>
+<fieldset class="field plainset"><legend class="label">{{t "Priority"}}</legend><div class="row">{{range prios}}<label class="choice"><input type="checkbox" name="priority" value="{{.}}"{{if has $f.Priorities .}} checked{{end}}><span>{{if eq . "none"}}{{t "None"}}{{else}}{{P .}}{{end}}</span></label>{{end}}</div></fieldset>
+<label class="field"><span class="label">{{t "Severity"}}</span><select class="input" name="severity"><option value="">{{t "Any"}}</option>{{range sevs}}<option value="{{.}}"{{if has $f.Severities .}} selected{{end}}>{{sevName .}}</option>{{end}}</select></label>
+{{if ne .Name "assigned"}}<label class="field"><span class="label">{{t "Assignee"}}</span>{{if eq .Name "project-issues"}}<select class="input" name="assignee"><option value="">{{t "Anyone"}}</option><option value="me"{{if has $f.Assignees "me"}} selected{{end}}>{{t "Me"}}</option><option value="none"{{if has $f.Assignees "none"}} selected{{end}}>{{t "No assignee"}}</option>{{range .Data.Members}}<option value="{{.Login}}"{{if has $f.Assignees .Login}} selected{{end}}>{{.Login}}</option>{{end}}</select>{{else}}<select class="input" name="assignee"><option value="">{{t "Anyone"}}</option><option value="me"{{if has $f.Assignees "me"}} selected{{end}}>{{t "Me"}}</option><option value="none"{{if has $f.Assignees "none"}} selected{{end}}>{{t "No assignee"}}</option></select>{{end}}</label>{{end}}
+{{if eq .Name "project-issues"}}{{if .Data.Labels}}<label class="field"><span class="label">{{t "Label"}}</span><select class="input" name="label"><option value="">{{t "Any"}}</option>{{range .Data.Labels}}<option value="{{.Name}}"{{if has $f.Labels .Name}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>{{end}}{{end}}
+<label class="field"><span class="label">{{t "Due"}}</span><select class="input" name="due"><option value="">{{t "Any"}}</option>{{range opts "overdue" "Overdue" "today" "Today" "week" "Within a week" "none" "No date"}}{{$v := .V}}{{$n := .N}}<option value="{{$v}}"{{if eq $f.Due $v}} selected{{end}}>{{t $n}}</option>{{end}}</select></label>
+<label class="field"><span class="label">{{t "Blocked"}}</span><select class="input" name="blocked"><option value="">{{t "Any"}}</option><option value="yes"{{if eq $f.Blocked "yes"}} selected{{end}}>{{t "Blocked"}}</option><option value="no"{{if eq $f.Blocked "no"}} selected{{end}}>{{t "Not blocked"}}</option></select></label>
+<div class="two"><label class="field"><span class="label">{{t "From, hours"}}</span><input class="input" type="number" min="0" name="min_hours" value="{{with $f.MinHours}}{{.}}{{end}}"></label><label class="field"><span class="label">{{t "To, hours"}}</span><input class="input" type="number" min="0" name="max_hours" value="{{with $f.MaxHours}}{{.}}{{end}}"></label></div>
+{{if ne .Name "plan"}}{{if ne .Name "project-board"}}<label class="field"><span class="label">{{t "State"}}</span><select class="input" name="state"><option value="">{{t "Open"}}</option><option value="closed"{{if eq $f.State "closed"}} selected{{end}}>{{t "Closed"}}</option><option value="all"{{if eq $f.State "all"}} selected{{end}}>{{t "All"}}</option></select></label>
+<label class="field"><span class="label">{{t "Sort"}}</span><select class="input" name="sort">{{range opts "priority" "Priority" "due" "Due date" "activity" "Last change" "created" "Newest first" "manual" "Board order"}}{{$v := .V}}{{$n := .N}}<option value="{{$v}}"{{if eq $f.Sort $v}} selected{{end}}>{{t $n}}</option>{{end}}</select></label>{{end}}{{end}}
+<div class="actions"><button class="btn primary">{{t "Apply"}}</button><a class="btn" href="{{.Path}}">{{t "Reset filters"}}</a></div></form>{{end}}
+
+{{define "filter"}}<details class="menu-box end"><summary class="btn"{{if .Data.Filter.Active}} aria-pressed="true"{{end}}>{{template "i" "filter"}}<span class="wide">{{t "Filter"}}</span><span class="sr">{{t "Filter"}}</span></summary><div class="menu-list">{{template "filter-form" .}}</div></details>{{end}}
+
+{{define "plan"}}<header class="bar"><h1>{{t "My plan"}}</h1>{{template "scope" .}}<span class="grow"></span>{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
+{{template "plan/sub" .}}
+{{template "column-tabs" (dict "Data" .Data "Page" .)}}
+{{template "plan/board" .}}{{end}}
+
+{{define "plan/sub"}}<div class="sub" id="part-sub">
+{{if eq .Data.Mode "projects"}}<form class="row" data-do data-auto data-parts="board,tabs" method="post" action="/do/put/me/board/projects">{{template "csrf" .}}<input type="hidden" name="projects:l" value="">
+{{range .Data.Projects}}<label class="btn pickable hue-{{.Hue}}"><input class="sr" type="checkbox" name="projects:l" value="{{.Key}}"{{if has $.Data.Chosen .Key}} checked{{end}}><span class="pk" aria-hidden="true"></span>{{.Name}}</label>{{end}}<noscript><button class="btn">{{t "Apply"}}</button></noscript></form>{{end}}
+{{with .Counters.Triage}}<a class="link" href="/inbox">{{n "%d report to triage|%d reports to triage" .}}</a>{{end}}
+{{with .Counters.Overdue}}<a class="link danger" href="/assigned?due=overdue">{{n "%d overdue|%d overdue" .}}</a>{{end}}
+{{with .Counters.Unassigned}}<a class="link" href="/issues?assignee=none">{{n "%d without an assignee|%d without an assignee" .}}</a>{{end}}</div>{{end}}
+{{define "plan/board"}}{{template "board" (dict "Data" .Data "Page" .)}}{{end}}
+{{define "plan/tabs"}}{{template "column-tabs" (dict "Data" .Data "Page" .)}}{{end}}
+
+{{define "assigned"}}<header class="bar"><h1>{{t "My plan"}}</h1><div class="seg" role="group" aria-label="{{t "Scope"}}"><a href="/">{{t "My plan"}}</a><a href="/assigned" aria-current="page">{{t "Assigned to me"}}</a><a href="/all">{{t "All projects"}}</a></div><span class="grow"></span>{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
+<div class="sub"><div class="seg" role="group" aria-label="{{t "Quick filters"}}">{{$s := .Data.Filter.Slice}}
+<a href="/assigned"{{if and (not $s) (not .Data.Filter.Due)}} aria-current="true"{{end}}>{{t "All"}}</a>
+<a href="/assigned?slice=today"{{if eq $s "today"}} aria-current="true"{{end}}>{{t "Today and overdue"}}</a>
+<a href="/assigned?slice=review"{{if eq $s "review"}} aria-current="true"{{end}}>{{t "In review"}}</a>
+<a href="/assigned?slice=stale"{{if eq $s "stale"}} aria-current="true"{{end}}>{{t "Quiet for 7 days"}}</a>
+<a href="/assigned?slice=reply"{{if eq $s "reply"}} aria-current="true"{{end}}>{{t "Waiting for my reply"}}</a></div></div>
+{{template "issues/list" .}}{{end}}
+
+{{define "assigned/list"}}{{template "issues/list" .}}{{end}}
+{{define "issues/list"}}<div class="pad" id="part-list">{{if .Data.Items}}{{template "rows" .Data.Items}}{{template "more" (dict "Next" .Data.Next "Here" .Here)}}{{else}}{{template "empty" (dict "Icon" "filter" "Title" (t "No issues here") "Text" (t "Nothing matches these filters.") "Link" .Path "Action" (t "Reset filters"))}}{{end}}</div>{{end}}
+
+{{define "views"}}{{if .User}}<details class="menu-box end"><summary class="btn wide">{{t "Saved filters"}}{{template "i" "down"}}</summary><div class="menu-list">
+{{range .Data.Views}}<div class="row" style="flex-wrap: nowrap"><a class="item grow" href="{{$.Path}}?{{.Query}}">{{.Name}}{{if and .Project (ne $.Name "project-issues")}}<span class="muted">{{.Project}}</span>{{end}}</a><form class="inline" data-do data-reload method="post" action="/do/delete/views/{{.ID}}">{{template "csrf" $}}<button class="btn plain icon small" aria-label="{{t "Delete %s" .Name}}">{{template "i" "x"}}</button></form></div>{{else}}<span class="h">{{t "Save a filter to open it in one click"}}</span>{{end}}
+<hr><form class="stack" data-do data-reload method="post" action="/do/post/views">{{template "csrf" .}}<input type="hidden" name="query" value="{{.Data.Filter.Encode}}">
+<label class="field"><span class="label">{{t "Name"}}</span><input class="input" name="name" required maxlength="80"></label>
+{{with .Project}}{{if .CanConfigure}}<label class="choice"><input type="checkbox" name="project:o" value="{{.Key}}"><span>{{t "Show to the whole project"}}</span></label>{{end}}{{end}}
+<button class="btn">{{t "Save this filter"}}</button></form></div></details>{{end}}{{end}}
+
+{{define "issues"}}<header class="bar"><h1>{{t "Issues"}}</h1><span class="grow"></span>{{template "views" .}}{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>{{template "issues/list" .}}{{end}}
+
+{{define "favorites"}}<header class="bar"><h1>{{t "Favorites"}}</h1><span class="grow"></span>{{template "me" .}}</header>
+<div class="pad stack" style="gap: 22px; max-width: 1000px">
+{{if .Data.Projects}}<section class="stack"><h2>{{t "Projects"}}</h2><ul class="items">{{range .Data.Projects}}<li class="hue-{{.Hue}}"><span class="pk" aria-hidden="true"></span><a class="grow" href="/p/{{.Key}}" style="font-weight: 500">{{.Name}}</a><span class="muted num">{{n "%d open|%d open" .Open}}</span>
+<form class="inline" data-do data-reload method="post" action="/do/delete/me/favorites/project/{{.Key}}">{{template "csrf" $}}<button class="btn plain icon on" aria-label="{{t "Remove from favorites"}}">{{template "i" "star"}}</button></form></li>{{end}}</ul></section>{{end}}
+{{if .Data.Cards}}<section class="stack"><h2>{{t "Issues"}}</h2><ul class="items">{{range .Data.Cards}}<li>{{template "stub" .}}<a class="grow cut" href="/i/{{.Key}}">{{.Title}}</a><span class="wide">{{template "stage" .}}</span>
+<form class="inline" data-do data-reload method="post" action="/do/delete/me/favorites/issue/{{.Key}}">{{template "csrf" $}}<button class="btn plain icon on" aria-label="{{t "Remove from favorites"}}">{{template "i" "star"}}</button></form></li>{{end}}</ul></section>{{end}}
+{{if not (or .Data.Cards .Data.Projects)}}{{template "empty" (dict "Icon" "star" "Title" (t "No favorites yet") "Text" (t "Star a project or an issue to keep it here."))}}{{end}}</div>{{end}}
+
+{{define "search"}}<header class="bar"><h1>{{t "Search"}}</h1><span class="grow"></span>{{template "me" .}}</header>
+<div class="pad" style="max-width: 900px"><form method="get" action="/search" data-search class="row" style="flex-wrap: nowrap"><input class="input" style="font-size: 17px; min-height: 46px" name="q" value="{{.Data.Query}}" placeholder="{{t "Text, key or link"}}" aria-label="{{t "Search"}}" autofocus>{{with .Data.In}}<input type="hidden" name="project" value="{{.}}">{{end}}<input type="hidden" name="go" value="1"><button class="btn primary" style="min-height: 46px">{{t "Find"}}</button></form>
+{{template "search/found" .}}</div>{{end}}
+
+{{define "hit"}}<a href="/i/{{.Issue}}"><span class="stub hue-{{.Hue}}">{{.Issue}}</span><span class="grow cut">{{marks .Title}}</span>{{with .Status}}<span class="muted wide">{{t .}}</span>{{end}}</a>{{end}}
+
+{{define "search/found"}}{{$q := .Data.Query}}{{$r := .Data.Result}}<div class="found" id="part-found" role="listbox" aria-label="{{t "Results"}}">
+{{if $q}}{{with $r.Exact}}<h3>{{t "Go to"}}</h3>{{range .}}<a href="/i/{{.Key}}"><span class="stub">{{.Key}}</span><span class="grow cut">{{.Title}}</span><span class="kbd">Enter</span></a>{{end}}{{end}}
+{{with $r.Projects}}<h3>{{t "Projects"}}</h3>{{range .}}<a class="hue-{{.Hue}}" href="/p/{{.Key}}"><span class="pk" aria-hidden="true"></span><span class="grow">{{.Name}}</span><span class="muted mono">{{.Key}}</span></a>{{end}}{{end}}
+{{with $r.Issues}}<h3>{{t "Issues"}}</h3>{{range .}}{{template "hit" .}}{{end}}{{end}}
+{{with $r.Comments}}<h3>{{t "Comments"}}</h3>{{range .}}<a class="two-line" href="/i/{{.Issue}}#c-{{.ID}}"><span class="row"><span class="stub hue-{{.Hue}}">{{.Issue}}</span><span class="muted">{{marks .Title}}</span></span><span>{{marks .Snippet}}</span></a>{{end}}{{end}}
+{{with $r.Checks}}<h3>{{t "Checklists"}}</h3>{{range .}}<a class="two-line" href="/i/{{.Issue}}"><span class="row"><span class="stub hue-{{.Hue}}">{{.Issue}}</span><span class="muted">{{marks .Title}}</span></span><span>{{marks .Snippet}}</span></a>{{end}}{{end}}
+{{with $r.Commits}}<h3>{{t "Commits"}}</h3>{{range .}}<a href="/i/{{.Issue}}">{{template "i" "git"}}<span class="stub hue-{{.Hue}}">{{.Issue}}</span><span class="grow cut">{{.Title}}</span><span class="muted mono">{{.Snippet}}</span></a>{{end}}{{end}}
+{{with $r.Releases}}<h3>{{t "Releases"}}</h3>{{range .}}<a href="/p/{{.Issue}}/releases/{{.ID}}"><span class="pk hue-{{.Hue}}" aria-hidden="true"></span><span class="grow cut">{{marks .Title}}</span></a>{{end}}{{end}}
+{{with $r.Ideas}}<h3>{{t "Your ideas"}}</h3>{{range .}}<a href="/ideas/{{.ID}}">{{template "i" "idea"}}<span class="grow cut">{{marks .Title}}</span></a>{{end}}{{end}}
+{{if $r.Empty}}<h3>{{t "Nothing found for “%s”" $q}}</h3>{{end}}
+{{if .User}}<h3>{{t "Actions"}}</h3><a href="/new?title={{$q}}" data-modal>{{template "i" "plus"}}<span class="grow">{{t "New issue “%s”" $q}}</span><span class="kbd">C</span></a>
+<form class="inline" data-do data-toast="{{t "Idea saved"}}" data-close method="post" action="/do/post/ideas">{{template "csrf" .}}<input type="hidden" name="title" value="{{$q}}"><button class="hit">{{template "i" "idea"}}<span class="grow">{{t "Save as an idea"}}</span><span class="kbd">I</span></button></form>{{end}}
+{{else}}<h3>{{t "Type a key like AEGO-123, a number, a link or any text"}}</h3>{{end}}</div>{{end}}
+
+{{define "inbox-tabs"}}<nav class="tabs" aria-label="{{t "Inbox"}}" id="part-tabs"><a href="/inbox"{{if eq .Name "inbox"}} aria-current="page"{{end}}>{{t "To triage"}}{{with .Counters.Triage}} <span class="num">{{.}}</span>{{end}}</a><a href="/inbox/notifications"{{if eq .Name "notifications"}} aria-current="page"{{end}}>{{t "Notifications"}}{{with .Counters.Unread}} <span class="num">{{.}}</span>{{end}}</a><a href="/inbox/held"{{if eq .Name "held"}} aria-current="page"{{end}}>{{t "Held as spam"}}</a></nav>{{end}}
+
+{{define "analysis-tag"}}{{if .Risk}}<span class="tag danger">{{t "Needs a check now"}}</span>{{else if .NeedsReply}}<span class="tag info">{{t "Waiting for the author"}}</span>{{else if eq .AnalysisState "ready"}}<span class="tag ok">{{t "Ready"}}</span>{{else if eq .AnalysisState "failed"}}<span class="tag danger">{{t "Analysis failed"}}</span>{{else if eq .AnalysisState "needs_review"}}<span class="tag warn">{{t "Check it"}}</span>{{else if eq .AnalysisState "needs_approval"}}<span class="tag info">{{t "Needs permission"}}</span>{{else if .AnalysisState}}{{if ne .AnalysisState "skipped"}}<span class="tag">{{stateName .AnalysisState}}</span>{{end}}{{end}}{{end}}
+
+{{define "inbox"}}<header class="bar"><h1>{{t "Inbox"}}</h1><span class="grow"></span>
+<details class="menu-box end"><summary class="btn">{{with .Data.Key}}{{.}}{{else}}{{t "All projects"}}{{end}}{{template "i" "down"}}</summary><div class="menu-list"><a class="item" href="/inbox">{{t "All projects"}}</a>{{range .Pinned}}<a class="item hue-{{.Hue}}" href="/inbox?project={{.Key}}"><span class="pk" aria-hidden="true"></span>{{.Name}}</a>{{end}}</div></details>{{template "me" .}}</header>
+{{template "inbox-tabs" .}}
+<div class="sub" style="padding-top: 12px"><div class="seg" role="group" aria-label="{{t "Quick filters"}}">{{$s := .Data.Slice}}{{range opts "" "All" "ready" "Ready" "permission" "Needs permission" "analyzing" "Analyzing" "waiting" "Waiting for the author" "failed" "Failed"}}{{$v := .V}}{{$n := .N}}<a href="{{query "/inbox" "slice" $v "project" $.Data.Key}}"{{if eq $s $v}} aria-current="true"{{end}}>{{t $n}}</a>{{end}}</div></div>
+<div class="split{{if eq .Path "/inbox/one"}} open{{else}} pick{{end}}">{{template "inbox/queue" .}}{{template "inbox/detail" .}}</div>{{end}}
+
+{{define "inbox/tabs"}}{{template "inbox-tabs" .}}{{end}}
+{{define "inbox/queue"}}<div class="queue" id="part-queue">{{$open := ""}}{{with .Data.Open}}{{$open = .Key}}{{end}}
+{{range .Data.Complaints}}<div class="q"><span class="row"><a class="stub" href="/i/{{.Key}}-{{.Number}}">{{.Key}}-{{.Number}}</a><span class="tag warn">{{t "Complaint"}}</span><span class="muted num" style="margin-left: auto">{{ago .CreatedAt}}</span></span><a class="q-title" href="/i/{{.Key}}-{{.Number}}{{with .CommentID}}#c-{{.}}{{end}}">{{.Title}}</a><span class="muted">{{.Login}}: {{.Reason}}</span></div>{{end}}
+{{range .Data.Items}}<a class="q" id="q-{{.ID}}" data-id="{{.ID}}" href="{{query (print "/inbox/" .Key) "slice" $.Data.Slice "project" $.Data.Key}}"{{if eq .Key $open}} aria-current="true"{{end}}><span class="row"><span class="stub hue-{{.Hue}}">{{.Key}}</span>{{template "pr" .Priority}}<span class="muted num" style="margin-left: auto">{{ago .CreatedAt}}</span></span><span class="q-title">{{.Title}}</span><span class="row muted" style="font-size: 13px">{{template "analysis-tag" .}}{{template "sev" .Severity}}<span>{{with .Estimate}}{{est .}}{{end}}</span></span></a>
+{{else}}{{if not .Data.Complaints}}<div style="padding: 0 20px">{{template "empty" (dict "Icon" "inbox" "Title" (t "No reports to triage") "Text" (t "New reports from your projects show up here."))}}</div>{{end}}{{end}}</div>{{end}}
+
+{{define "inbox/detail"}}<div class="detail" id="part-detail">{{with .Data.Open}}{{template "triage" (dict "D" . "Page" $)}}{{end}}</div>{{end}}
+
+{{define "triage"}}{{$p := .Page}}{{with .D}}
+<div class="row"><a class="btn plain icon only-m" href="/inbox" aria-label="{{t "Back"}}">{{template "i" "left"}}</a>{{template "stub" .}}<a class="muted" href="/p/{{.Project}}">{{.ProjectName}}</a><span class="muted">{{t "Reported by %s" .Author}}, {{ago .CreatedAt}}</span><span class="grow"></span>
+<details class="menu-box end"><summary class="btn plain icon" aria-label="{{t "More actions"}}">{{template "i" "dots"}}</summary><div class="menu-list"><a class="item" href="/i/{{.Key}}">{{t "Open the issue"}}</a>
+{{if .Analysis.CanRun}}<form class="inline" data-do method="post" action="/do/post/issues/{{.Key}}/analysis/rerun">{{template "csrf" $p}}<button class="item">{{template "i" "scan"}}{{t "Analyze again"}}</button></form>{{end}}
+<button class="item red" type="button" data-open="dlg-hide">{{template "i" "eye"}}{{t "Hide as spam"}}</button></div></details></div>
+<h1 style="font-size: 24px">{{.Title}}</h1>
+{{if and (eq .Intake "pending") $p.Project.CanTriage}}<div class="actions" data-version="{{.Version}}">
+<form class="inline" data-do data-next-report method="post" action="/do/post/issues/{{.Key}}/triage">{{template "csrf" $p}}<input type="hidden" name="_version" value="{{.Version}}"><input type="hidden" name="action" value="accept"><button class="btn primary">{{template "i" "check"}}{{t "Accept"}}</button></form>
+<button class="btn" type="button" data-open="dlg-accept">{{t "Accept with changes"}}</button>
+<button class="btn" type="button" data-open="dlg-ask">{{template "i" "chat"}}{{t "Ask for details"}}</button>
+<button class="btn" type="button" data-open="dlg-duplicate">{{template "i" "copy"}}{{t "Duplicate"}}</button>
+<button class="btn" type="button" data-open="dlg-decline">{{template "i" "x"}}{{t "Decline"}}</button></div>
+{{else}}<div class="row">{{template "stage" .}}{{if .NeedsReply}}<span class="tag info">{{t "Waiting for the author"}}</span>{{end}}</div>{{end}}
+<div class="two"><section class="box stack"><h2>{{t "Original message"}}</h2><div class="quote">{{if .SourceText}}{{.Source}}{{else}}{{.HTML}}{{end}}</div>
+{{with .Report}}<dl class="props">{{range $k, $v := .}}<dt>{{t $k}}</dt><dd>{{$v}}</dd>{{end}}</dl>{{end}}{{template "files" .Files}}</section>
+{{template "prepared" .}}</div>
+{{template "agent-box" (dict "D" . "Page" $p)}}
+{{if .SourceText}}<section class="box stack"><h2>{{t "Description"}}</h2><div class="prose compact">{{.HTML}}</div></section>{{end}}
+{{template "offers" (dict "D" . "Page" $p)}}
+<section class="stack"><h2>{{t "Discussion"}}</h2>{{template "log" (dict "D" . "Page" $p)}}{{template "composer" (dict "D" . "Page" $p)}}</section>
+{{template "triage-dialogs" (dict "D" . "Page" $p)}}{{end}}{{end}}
+
+{{define "triage-dialogs"}}{{$p := .Page}}{{with .D}}
+{{template "dialog" (dict "ID" "dlg-ask" "Title" (t "Ask the author"))}}<form class="body" data-do data-close data-next-report method="post" action="/do/post/issues/{{.Key}}/triage">{{template "csrf" $p}}<input type="hidden" name="_version" value="{{.Version}}"><input type="hidden" name="action" value="ask">
+<label class="field"><span class="label">{{t "Question"}}</span><textarea class="input" name="note" rows="4" required>{{with .Analysis.Result}}{{join .Questions "\n"}}{{end}}</textarea><small>{{t "The author gets a notification and answers in the discussion."}}</small></label><div class="actions"><button class="btn primary">{{t "Send the question"}}</button></div></form></div></dialog>
+{{template "dialog" (dict "ID" "dlg-duplicate" "Title" (t "Mark as a duplicate"))}}<form class="body" data-do data-close data-next-report method="post" action="/do/post/issues/{{.Key}}/triage">{{template "csrf" $p}}<input type="hidden" name="_version" value="{{.Version}}"><input type="hidden" name="action" value="duplicate">
+<label class="field"><span class="label">{{t "Main issue"}}</span><input class="input mono" name="duplicate_of" required placeholder="{{.Project}}-1" data-issue-pick="{{.Project}}"></label><label class="field"><span class="label">{{t "Note for the author"}}</span><textarea class="input" name="note:o" rows="3"></textarea></label><div class="actions"><button class="btn primary">{{t "Close as a duplicate"}}</button></div></form></div></dialog>
+{{template "dialog" (dict "ID" "dlg-decline" "Title" (t "Decline this report"))}}<form class="body" data-do data-close data-next-report method="post" action="/do/post/issues/{{.Key}}/triage">{{template "csrf" $p}}<input type="hidden" name="_version" value="{{.Version}}"><input type="hidden" name="action" value="decline">
+<div class="field"><span class="label">{{t "Result"}}</span><label class="choice"><input type="radio" name="resolution" value="declined" checked><span>{{t "Declined"}}</span></label><label class="choice"><input type="radio" name="resolution" value="cannot_reproduce"><span>{{t "Cannot reproduce"}}</span></label></div>
+<label class="field"><span class="label">{{t "Reason"}}</span><textarea class="input" name="note" rows="3" required></textarea><small>{{t "The author will read it."}}</small></label><div class="actions"><button class="btn primary">{{t "Decline"}}</button></div></form></div></dialog>
+{{template "dialog" (dict "ID" "dlg-hide" "Title" (t "Hide as spam"))}}<form class="body" data-do data-close data-next-report method="post" action="/do/post/issues/{{.Key}}/triage">{{template "csrf" $p}}<input type="hidden" name="_version" value="{{.Version}}"><input type="hidden" name="action" value="hide">
+<label class="field"><span class="label">{{t "Reason"}}</span><input class="input" name="note" required value="{{t "Spam"}}"></label><div class="actions"><button class="btn primary">{{t "Hide"}}</button></div></form></div></dialog>
+{{template "dialog" (dict "ID" "dlg-accept" "Title" (t "Accept with changes"))}}<form class="body" data-do data-close data-next-report method="post" action="/do/post/issues/{{.Key}}/triage">{{template "csrf" $p}}<input type="hidden" name="_version" value="{{.Version}}"><input type="hidden" name="action" value="accept">
+<div class="two"><label class="field"><span class="label">{{t "Status"}}</span><select class="input" name="status_id:o">{{range .Statuses}}{{if ne .Grp "done"}}<option value="{{.ID}}"{{if and (eq .Grp "backlog") .IsDefault}} selected{{end}}>{{t .Name}}</option>{{end}}{{end}}</select></label>
+<label class="field"><span class="label">{{t "Assignee"}}</span><select class="input" name="assignee:o"><option value="">{{t "No assignee"}}</option>{{range .Members}}<option value="{{.Login}}">{{.Login}}</option>{{end}}</select></label>
+<label class="field"><span class="label">{{t "Priority"}}</span><select class="input" name="priority:o">{{$c := .Priority}}{{range prios}}<option value="{{.}}"{{if eq . $c}} selected{{end}}>{{prioName .}}</option>{{end}}</select></label>
+<label class="field"><span class="label">{{t "Severity"}}</span><select class="input" name="severity:o"><option value="">{{t "Not set"}}</option>{{$c := text .Severity}}{{range sevs}}<option value="{{.}}"{{if eq . $c}} selected{{end}}>{{sevName .}}</option>{{end}}</select></label></div>
+<label class="choice"><input type="checkbox" name="add_to_plan:b" value="1"><span>{{t "Add to my plan"}}</span></label><div class="actions"><button class="btn primary">{{t "Accept"}}</button></div></form></div></dialog>{{end}}{{end}}
+
+{{define "dialog"}}<dialog class="modal" id="{{.ID}}" aria-label="{{.Title}}"><div class="pop"><div class="bar"><h1>{{.Title}}</h1><span class="grow"></span><button class="btn plain icon" type="button" data-shut aria-label="{{t "Close"}}">{{template "i" "x"}}</button></div>{{end}}
+
+{{define "notifications"}}<header class="bar"><h1>{{t "Inbox"}}</h1><span class="grow"></span>{{if .Data.Unread}}<form class="inline" data-do data-parts="list,tabs,side" method="post" action="/do/post/notifications/read">{{template "csrf" .}}<input type="hidden" name="up_to:n" value="{{with .Data.Rows}}{{(index . 0).ID}}{{end}}"><button class="btn">{{template "i" "check"}}{{t "Mark all as read"}}</button></form>{{end}}{{template "me" .}}</header>
+{{template "inbox-tabs" .}}{{template "notifications/list" .}}{{end}}
+{{define "notifications/tabs"}}{{template "inbox-tabs" .}}{{end}}
+
+{{define "notifications/list"}}<div class="pad gap" style="padding-top: 16px; max-width: 860px" id="part-list">
+{{with .Data.Invites}}<section class="stack"><h2>{{t "Invitations"}}</h2><ul class="items">{{range .}}<li class="hue-{{.Hue}}"><span class="stub">{{.Project}}</span><span class="grow">{{t "%s invites you to %s as %s" .InvitedBy .Name (roleName .Role)}}</span><form class="inline" data-do data-go method="post" action="/do/post/invitations/accept">{{template "csrf" $}}<input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="_next" value="/p/{{.Project}}"><button class="btn primary">{{t "Join project"}}</button></form></li>{{end}}</ul></section>{{end}}
+{{with .Data.Drafts}}<section class="stack"><h2>{{t "Letters that wait for you"}}</h2><ul class="items">{{range .}}<li style="flex-wrap: wrap"><div class="grow stack" style="gap: 4px; min-width: 220px"><span>{{short .Text 300}}</span><span class="muted">{{.Key}}, {{t "from %s" .Sender}}</span></div><form class="actions" data-do data-parts="list" method="post" action="/do/post/mail/drafts/{{.ID}}">{{template "csrf" $}}<button class="btn primary" name="publish:b" value="1">{{t "Publish"}}</button><button class="btn" name="publish:b" value="0">{{t "Drop"}}</button></form></li>{{end}}</ul></section>{{end}}
+{{if .Data.Rows}}<ul class="items">{{range .Data.Rows}}<li id="n-{{.ID}}" style="align-items: flex-start">{{template "who" (dict "ID" .ActorID "Name" .Actor)}}<a class="grow stack" style="gap: 4px" href="{{if .IdeaID}}/ideas/{{.IdeaID}}{{else}}/i/{{.Issue}}{{end}}" data-read="{{if not .Read}}{{.ID}}{{end}}"><span{{if not .Read}} style="font-weight: 600"{{end}}>{{notice .}}</span><span class="row" style="flex-wrap: nowrap; min-width: 0">{{$h := .Hue}}{{with .Issue}}<span class="stub hue-{{$h}}">{{.}}</span>{{end}}<span class="cut muted">{{.Title}}</span></span></a><span class="muted num nowrap">{{ago .CreatedAt}}</span>
+{{if not .Read}}<form class="inline" data-do data-parts="list,tabs,side" method="post" action="/do/post/notifications/read">{{template "csrf" $}}<input type="hidden" name="id:n" value="{{.ID}}"><button class="btn plain icon" aria-label="{{t "Mark as read"}}">{{template "i" "check"}}</button></form>{{end}}</li>{{end}}</ul>
+{{else}}{{template "empty" (dict "Icon" "bell" "Title" (t "No notifications") "Text" (t "Assignments, mentions and answers show up here."))}}{{end}}</div>{{end}}
+
+{{define "held"}}<header class="bar"><h1>{{t "Inbox"}}</h1><span class="grow"></span>{{template "me" .}}</header>{{template "inbox-tabs" .}}{{template "held/list" .}}{{end}}
+{{define "held/tabs"}}{{template "inbox-tabs" .}}{{end}}
+{{define "held/list"}}<div class="pad stack" id="part-list" style="padding-top: 16px; max-width: 860px"><p class="muted">{{t "Held reports have no key, are not visible to anyone else and are not sent to Codex."}}</p>
+{{if .Data.Held}}<ul class="items">{{range .Data.Held}}<li style="align-items: flex-start; flex-wrap: wrap"><div class="grow stack" style="gap: 6px; min-width: 240px"><span class="q-title">{{short .Text 400}}</span><span class="muted">{{t "%s to %s" .Login .Key}}. {{ruleName .Reason}}. {{ago .CreatedAt}}</span></div><form class="actions" data-do data-parts="list,tabs,side" method="post" action="/do/post/moderation/actions">{{template "csrf" $}}<input type="hidden" name="held_id" value="{{.ID}}"><button class="btn" name="action" value="approve">{{template "i" "check"}}{{t "Approve"}}</button><button class="btn" name="action" value="reject">{{t "Reject"}}</button><button class="btn red" name="action" value="block">{{template "i" "block"}}{{t "Block sender"}}</button></form></li>{{end}}</ul>{{else}}{{template "empty" (dict "Icon" "check" "Title" (t "Nothing is held"))}}{{end}}</div>{{end}}
+
+{{define "ideas"}}{{$f := .Data.Filter}}<header class="bar"><h1>{{t "Ideas"}}</h1><span class="row muted">{{template "i" "lock"}}{{t "Only you can see these"}}</span><span class="grow"></span><form method="get" action="/ideas" class="wide"><input class="input" type="search" name="q" value="{{$f.Search}}" aria-label="{{t "Search ideas"}}" placeholder="{{t "Search ideas"}}" style="min-height: 34px"></form>{{template "me" .}}</header>
+<form class="capture" data-do data-reset data-parts="list" method="post" action="/do/post/ideas">{{template "csrf" .}}<input class="input grow" name="title" required maxlength="200" aria-label="{{t "New idea"}}" placeholder="{{t "Write an idea and press Enter"}}" autocomplete="off"><button class="btn primary">{{t "Save"}}</button></form>
+<div class="sub"><div class="seg" role="group" aria-label="{{t "State"}}"><a href="/ideas"{{if and (not $f.State) (not $f.Deleted)}} aria-current="true"{{end}}>{{t "All"}}</a>{{range $s := strings "new" "considering" "later" "done" "archived"}}<a href="/ideas?state={{$s}}"{{if eq $f.State $s}} aria-current="true"{{end}}>{{ideaName $s}}</a>{{end}}<a href="/ideas?deleted=1"{{if $f.Deleted}} aria-current="true"{{end}}>{{t "Bin"}}</a></div>
+{{with $f.Tag}}<a class="btn" aria-pressed="true" href="/ideas">#{{.}} {{template "i" "x"}}</a>{{end}}{{with $f.Collection}}<a class="btn" aria-pressed="true" href="/ideas">{{.}} {{template "i" "x"}}</a>{{end}}</div>
+{{template "ideas/list" .}}{{end}}
+
+{{define "ideas/list"}}<div class="pad" id="part-list" style="max-width: 900px">{{if .Data.List}}<ul class="items">{{range .Data.List}}<li id="idea-{{.ID}}">{{if .Pinned}}<span title="{{t "Pinned"}}" class="muted">{{template "i" "star"}}</span>{{end}}<a class="grow stack" style="gap: 4px; min-width: 0" href="/ideas/{{.ID}}"><span style="font-weight: 500">{{.Title}}</span>{{with excerpt .Body}}<span class="muted cut">{{.}}</span>{{end}}</a>
+{{with .Tags}}<span class="wide row">{{range .}}<a class="tag" href="/ideas?tag={{.}}">#{{.}}</a>{{end}}</span>{{end}}{{$h := .Hue}}{{with .Project}}<span class="pk hue-{{$h}}" title="{{.}}"></span>{{end}}{{with .RemindOn}}<span class="row muted wide">{{template "i" "bell"}}{{due .}}</span>{{end}}<span class="tag wide">{{ideaName .State}}</span>
+<details class="menu-box end"><summary class="btn plain icon" aria-label="{{t "Idea actions"}}">{{template "i" "dots"}}</summary><div class="menu-list">
+{{if .Deleted}}<form class="inline" data-do data-parts="list" method="post" action="/do/post/ideas/{{.ID}}/restore">{{template "csrf" $}}<button class="item">{{t "Restore"}}</button></form>{{else}}
+<a class="item" href="/ideas/{{.ID}}/convert" data-modal>{{template "i" "right"}}{{t "Turn into an issue"}}</a>
+<form class="inline" data-do data-parts="list" method="post" action="/do/patch/ideas/{{.ID}}">{{template "csrf" $}}<input type="hidden" name="_version" value="{{.Version}}">{{range strings "considering" "later" "archived"}}<button class="item" name="state" value="{{.}}">{{ideaName .}}</button>{{end}}</form>
+<form class="inline" data-do data-parts="list" data-toast="{{t "Moved to the bin"}}" method="post" action="/do/delete/ideas/{{.ID}}">{{template "csrf" $}}<button class="item red">{{t "Delete"}}</button></form>{{end}}</div></details></li>{{end}}</ul>
+{{else}}{{template "empty" (dict "Icon" "idea" "Title" (t "No ideas here") "Text" (t "Write one line above. You can add details later."))}}{{end}}</div>{{end}}
+
+{{define "idea"}}{{$d := .Data}}<header class="bar"><a class="btn plain icon" href="/ideas" aria-label="{{t "Back"}}">{{template "i" "left"}}</a><h1>{{t "Idea"}}</h1><span class="tag">{{ideaName .Data.State}}</span><span class="row muted wide">{{template "i" "lock"}}{{t "Only you can see these"}}</span><span class="grow"></span>
+{{if .Data.Deleted}}<form class="inline" data-do data-reload method="post" action="/do/post/ideas/{{.Data.ID}}/restore">{{template "csrf" .}}<button class="btn primary">{{t "Restore"}}</button></form>{{else}}<a class="btn primary" href="/ideas/{{.Data.ID}}/convert" data-modal>{{template "i" "right"}}{{t "Turn into an issue"}}</a>{{end}}{{template "me" .}}</header>
+<div class="pad"><form class="issue" style="padding: 0" data-do data-reload data-toast="{{t "Saved"}}" method="post" enctype="multipart/form-data" action="/do/patch/ideas/{{.Data.ID}}">{{template "csrf" .}}<input type="hidden" name="_version" value="{{.Data.Version}}">
+<div class="stack" style="gap: 16px"><label class="field"><span class="label">{{t "Title"}}</span><input class="input" name="title" required maxlength="200" value="{{.Data.Title}}" style="font-size: 18px; font-weight: 600"></label>
+<label class="field"><span class="label">{{t "Notes"}}</span><textarea class="input" name="body" rows="12" placeholder="{{t "Markdown works here"}}">{{.Data.Body}}</textarea></label>
+{{template "files" .Data.Files}}{{with .Data.Result}}<div class="notice ok">{{template "i" "check"}}<span>{{t "Became"}} <a class="link" href="/i/{{.}}">{{.}}</a></span></div>{{end}}
+<div class="row">{{template "attach"}}<span class="grow"></span><button class="btn primary">{{t "Save changes"}}</button></div>
+{{if .Data.Body}}<details><summary class="muted">{{t "Preview"}}</summary><div class="prose" style="padding-top: 12px">{{.Data.HTML}}</div></details>{{end}}</div>
+<aside class="stack"><label class="field"><span class="label">{{t "State"}}</span><select class="input" name="state">{{range strings "new" "considering" "later" "done" "archived"}}<option value="{{.}}"{{if eq . $d.State}} selected{{end}}>{{ideaName .}}</option>{{end}}</select></label>
+<label class="field"><span class="label">{{t "Project"}}</span><select class="input" name="project:null"><option value="">{{t "None"}}</option>{{range .Data.Projects}}<option value="{{.Key}}"{{if eq .Key $d.Project}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label class="field"><span class="label">{{t "Tags"}}</span><input class="input" name="tags:words" value="{{join .Data.Tags ", "}}" placeholder="{{t "Separated by commas"}}"></label>
+<label class="field"><span class="label">{{t "Collection"}}</span><input class="input" name="collection" value="{{.Data.Collection}}"></label>
+<label class="field"><span class="label">{{t "Links"}}</span><textarea class="input" name="links:lines" rows="2">{{join .Data.Links "\n"}}</textarea></label>
+<div class="two"><label class="field"><span class="label">{{t "Value"}}</span><input class="input" type="number" min="1" max="5" name="value:n" value="{{with .Data.Value}}{{.}}{{end}}"></label><label class="field"><span class="label">{{t "Effort"}}</span><input class="input" type="number" min="1" max="5" name="effort:n" value="{{with .Data.Effort}}{{.}}{{end}}"></label></div>
+<label class="field"><span class="label">{{t "Remind me"}}</span><input class="input" type="date" name="remind_on:null" value="{{.Data.RemindOn}}"></label>
+<label class="choice"><input type="hidden" name="pinned:b" value="0"><input type="checkbox" name="pinned:b" value="1"{{if .Data.Pinned}} checked{{end}}><span>{{t "Keep at the top"}}</span></label></aside></form>
+{{if .Data.Mergers}}<details class="sec form"><summary>{{t "Join with other ideas"}}</summary><form class="stack" data-do data-reload method="post" action="/do/post/ideas/{{.Data.ID}}/merge">{{template "csrf" .}}<p class="muted">{{t "Their text is added here and they move to the archive."}}</p>{{range .Data.Mergers}}<label class="choice"><input type="checkbox" name="sources:l" value="{{.ID}}"><span>{{.Title}}</span></label>{{end}}<div><button class="btn">{{t "Join"}}</button></div></form></details>{{end}}</div>{{end}}
+
+{{define "idea-convert"}}<header class="bar"><h1>{{t "Turn this idea into"}}</h1></header><div class="pad" style="max-width: 700px">{{template "idea-convert/form" .}}</div>{{end}}
+{{define "idea-convert/modal"}}<dialog class="modal" aria-label="{{t "Turn this idea into"}}"><div class="pop"><div class="bar"><h1>{{t "Turn this idea into"}}</h1><span class="grow"></span><button class="btn plain icon" type="button" data-shut aria-label="{{t "Close"}}">{{template "i" "x"}}</button></div><div class="body">{{template "idea-convert/form" .}}</div></div></dialog>{{end}}
+
+{{define "idea-convert/form"}}{{$d := .Data}}{{$to := print "/ideas/" .Data.ID "/convert"}}<div class="stack" style="gap: 18px"><div class="seg" role="group" aria-label="{{t "Kind"}}">{{range opts "issue" "Issue" "project" "New project" "epic" "Epic"}}{{$v := .V}}{{$n := .N}}<a href="{{query $to "kind" $v}}" data-modal{{if eq $d.Kind $v}} aria-current="true"{{end}}>{{t $n}}</a>{{end}}</div>
+<form class="stack" style="gap: 16px" data-do data-go method="post" action="/do/post/ideas/{{.Data.ID}}/convert">{{template "csrf" .}}<input type="hidden" name="_next" value="{{if eq $d.Kind "project"}}/p/{key}{{else}}/i/{key}{{end}}"><input type="hidden" name="version:n" value="{{.Data.Version}}"><input type="hidden" name="kind" value="{{if eq $d.Kind "epic"}}issue{{else}}{{$d.Kind}}{{end}}">
+{{if eq $d.Kind "project"}}
+<label class="field"><span class="label">{{t "Name"}}</span><input class="input" name="new_project.name" required value="{{.Data.Title}}"></label>
+<label class="field"><span class="label">{{t "Key"}}</span><input class="input mono" name="new_project.key" required pattern="[A-Za-z][A-Za-z0-9]{1,11}" maxlength="12" style="max-width: 200px; text-transform: uppercase"><small>{{t "2 to 12 Latin letters and digits. The key cannot change later."}}</small></label><input type="hidden" name="new_project.visibility" value="private">
+{{else}}{{if eq $d.Kind "epic"}}<input type="hidden" name="issue.type" value="epic">{{end}}
+<label class="field"><span class="label">{{t "Project"}}</span><select class="input" name="project" required>{{range .Data.Projects}}<option value="{{.Key}}"{{if sameKey $d.Target .Key}} selected{{end}}>{{.Name}} ({{if eq .Visibility "public"}}{{t "public"}}{{else}}{{t "private"}}{{end}})</option>{{end}}</select></label>
+<label class="field"><span class="label">{{t "Title"}}</span><input class="input" name="issue.title" required value="{{.Data.Title}}"></label>{{end}}
+<div class="field"><span class="label">{{t "What to copy"}}</span>{{if .Data.Body}}<label class="choice"><input type="checkbox" name="copy_description:b" value="1"><span>{{t "Notes"}}</span></label>{{end}}{{range .Data.Files}}<label class="choice"><input type="checkbox" name="copy_files:l" value="{{.ID}}"><span>{{.Name}}, {{size .Size}}</span></label>{{end}}{{if not (or .Data.Body .Data.Files)}}<span class="muted">{{t "Only the title, there are no notes or files."}}</span>{{end}}</div>
+<div class="notice">{{template "i" "eye"}}<span>{{t "People in the project see only what you copy. Your notes stay in the idea."}}</span></div>
+{{if ne $d.Kind "project"}}<label class="choice"><input type="checkbox" name="confirm_public:b" value="1"><span>{{t "I understand that a public project shows this to everyone"}}</span></label>{{end}}
+<div class="actions" style="justify-content: flex-end"><button class="btn primary">{{if eq $d.Kind "project"}}{{t "Create project"}}{{else}}{{t "Create issue"}}{{end}}</button></div></form></div>{{end}}

@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chat-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reply",
+    "actions",
+    "memory"
+  ],
+  "properties": {
+    "reply": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "actions": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "project",
+          "issue",
+          "type",
+          "title",
+          "body",
+          "priority",
+          "severity",
+          "group",
+          "due_on",
+          "labels",
+          "checklist",
+          "relation",
+          "target",
+          "estimate",
+          "tree",
+          "decisions"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "create_issue",
+              "create_tree",
+              "update_issue",
+              "comment",
+              "link"
+            ]
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "issue": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "",
+              "epic",
+              "story",
+              "task",
+              "bug",
+              "feature",
+              "improvement",
+              "subtask"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "",
+              "urgent",
+              "high",
+              "normal",
+              "low",
+              "none"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "",
+              "minor",
+              "major",
+              "critical",
+              "blocker"
+            ]
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "",
+              "backlog",
+              "todo",
+              "in_progress",
+              "review",
+              "testing"
+            ]
+          },
+          "due_on": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "labels": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "",
+              "related",
+              "blocks",
+              "blocked_by"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "scope",
+                  "min_minutes",
+                  "likely_minutes",
+                  "max_minutes",
+                  "confidence",
+                  "reason"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "delivery",
+                      "investigation"
+                    ]
+                  },
+                  "min_minutes": {
+                    "type": "integer"
+                  },
+                  "likely_minutes": {
+                    "type": "integer"
+                  },
+                  "max_minutes": {
+                    "type": "integer"
+                  },
+                  "confidence": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 2000
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tree": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ref",
+                "parent",
+                "existing",
+                "type",
+                "title",
+                "body",
+                "priority",
+                "criteria",
+                "blocked_by",
+                "estimate"
+              ],
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                "parent": {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                "existing": {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "epic",
+                    "story",
+                    "task",
+                    "bug",
+                    "feature",
+                    "improvement",
+                    "subtask"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 8000
+                },
+                "priority": {
+                  "type": "string",
+                  "enum": [
+                    "urgent",
+                    "high",
+                    "normal",
+                    "low",
+                    "none"
+                  ]
+                },
+                "criteria": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "blocked_by": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 20
+                  }
+                },
+                "estimate": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "scope",
+                        "min_minutes",
+                        "likely_minutes",
+                        "max_minutes",
+                        "confidence",
+                        "reason"
+                      ],
+                      "properties": {
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "delivery",
+                            "investigation"
+                          ]
+                        },
+                        "min_minutes": {
+                          "type": "integer"
+                        },
+                        "likely_minutes": {
+                          "type": "integer"
+                        },
+                        "max_minutes": {
+                          "type": "integer"
+                        },
+                        "confidence": {
+                          "type": "string",
+                          "enum": [
+                            "low",
+                            "medium",
+                            "high"
+                          ]
+                        },
+                        "reason": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          }
+        }
+      }
+    },
+    "memory": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op",
+          "project",
+          "entry",
+          "kind",
+          "title",
+          "body",
+          "reason",
+          "source",
+          "quote"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "add",
+              "replace",
+              "forget"
+            ]
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "entry": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "decision",
+              "constraint",
+              "convention",
+              "fact"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 600
+          }
+        }
+      }
+    }
+  }
+}

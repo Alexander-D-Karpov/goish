@@ -1,0 +1,53 @@
+version: "2"
+linters:
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - rowserrcheck
+    - sqlclosecheck
+    - unconvert
+    - usestdlibvars
+  settings:
+    errcheck:
+      exclude-functions:
+        - (io.Closer).Close
+        - (net.Conn).Close
+        - (*os.File).Close
+        - (*os.Root).Close
+        - os.Remove
+        - (net/http.ResponseWriter).Write
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - io.WriteString
+    staticcheck:
+      checks: [all, -QF1001, -QF1002, -QF1008, -QF1011, -ST1000, -ST1005, -ST1011, -ST1023]
+    gosec:
+      excludes:
+        - G104 # errcheck does this
+        - G115 # sizes and counters stay far below 32 bits
+        - G124 # Secure is off only in local mode, the rest is set
+        - G404 # jitter and demo data, secrets use crypto/rand
+        - G702 # the path of the Codex binary is a setting of the administrator
+        - G703 # names of stored files are made of identifiers and hashes
+        - G705 # the picture is decoded before, the letter is escaped
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters: [bodyclose, errcheck, gosec, noctx]
+      - path: (web/(account|funcs|web)|markdown/markdown)\.go
+        text: G203 # reviewed: escaped by hand or cleaned by the Markdown renderer
+      - path: (web/avatar|config/config)\.go
+        text: "G30[46]" # paths come from settings and identifiers
+      - path: domain/refs\.go
+        text: G109 # the range is checked one line above
+      - path: ^internal/(tools|testkit)/
+        linters: [errcheck, gosec]
+      - linters: [errcheck]
+        source: ^\s*(defer )?.*\.Close\(\)$|AfterFunc # nothing useful can be done with this error
+formatters:
+  enable: [gofmt]

@@ -1,0 +1,12 @@
+# Joins app and worker to the network of an existing Prometheus, set METRICS_NETWORK in .env.
+# docker compose -f docker-compose.yml -f deploy/docker-compose.monitoring.yml up -d
+services:
+  app:
+    networks: [default, data, analyst, metrics]
+  worker:
+    networks: [default, data, analyst, metrics]
+
+networks:
+  metrics:
+    external: true
+    name: ${METRICS_NETWORK:-monitoring_default}

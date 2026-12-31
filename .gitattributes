@@ -1,0 +1,8 @@
+* text=auto eol=lf
+vendor/** linguist-vendored -diff
+*.gen.go linguist-generated
+api/openapi.yaml linguist-generated
+client/types.go linguist-generated
+*.woff2 binary
+*.ttf binary
+*.png binary
