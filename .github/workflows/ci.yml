@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version: "${{ env.GO_VERSION }}" }
       - run: test -z "$(gofmt -l cmd internal api migrations client)"
       - run: go vet ./...
@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version: "${{ env.GO_VERSION }}" }
       - uses: golangci/golangci-lint-action@v8
         with: { version: v2.16.0 }
@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version: "${{ env.GO_VERSION }}" }
       - run: make generate vendor
         env: { GOFLAGS: "" }
