@@ -1,0 +1,21 @@
+# Pocket ID on https://auth.akarpov.ru, the full runbook is docs/AUTH.md
+name: auth
+services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v3
+    restart: unless-stopped
+    env_file: .env
+    ports: ["127.0.0.1:${AUTH_HOST_PORT:-1411}:1411"]
+    volumes: ["data:/app/data", "cache:/app/cache"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+
+volumes:
+  data:
+  cache:

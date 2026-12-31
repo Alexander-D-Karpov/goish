@@ -1,0 +1,9 @@
+  # --- goish: append to the END of scrape_configs, the indent matters ---
+  # Check first: docker exec prometheus promtool check config /etc/prometheus/prometheus.yml
+  # HTTP metrics live on the app, jobs and Codex on the worker, so both are scraped.
+  - job_name: 'goish'
+    static_configs:
+      - targets: ['goish-app-1:9090']
+        labels: { component: 'app' }
+      - targets: ['goish-worker-1:9090']
+        labels: { component: 'worker' }

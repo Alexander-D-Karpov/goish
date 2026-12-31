@@ -1,0 +1,10 @@
+*
+!go.mod
+!go.sum
+!vendor
+!cmd
+!internal
+!migrations
+!api
+**/*_test.go
+**/.env*

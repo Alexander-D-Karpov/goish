@@ -1,0 +1,43 @@
+groups:
+  - name: goish
+    rules:
+      - alert: GoishDown
+        expr: up{job="goish"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations: { summary: "goish {{ $labels.component }} does not answer" }
+      - alert: GoishErrors
+        expr: sum(rate(goish_http_requests_total{status_class="5xx"}[5m])) / sum(rate(goish_http_requests_total[5m])) > 0.02
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "More than 2% of requests fail" }
+      - alert: GoishSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(goish_http_request_duration_seconds_bucket{route!~".*events.*"}[10m]))) > 0.4
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "p95 of requests is above 400 ms" }
+      - alert: GoishEventsStuck
+        expr: max(goish_outbox_oldest_age_seconds{component="worker"}) > 120
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Events are not delivered, check the worker" }
+      - alert: GoishCodexOff
+        expr: max(goish_codex_connected{component="worker"}) == 0 and sum(goish_codex_jobs{component="worker",state=~"queued|paused"}) > 0
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "Codex is signed out or paused while issues wait" }
+      - alert: GoishCodexBudget
+        expr: max(goish_codex_budget_used_ratio{component="worker"}) > 0.9
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "90% of the daily token budget is used" }
+      - alert: GoishBackupOld
+        expr: time() - max(goish_backup_last_success_timestamp_seconds) > 129600 or absent(goish_backup_last_success_timestamp_seconds)
+        for: 1h
+        labels: { severity: critical }
+        annotations: { summary: "No fresh backup for 36 hours" }
+      - alert: GoishDatabaseBusy
+        expr: rate(goish_db_wait_seconds_total[5m]) > 0.5
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Requests wait for database connections" }

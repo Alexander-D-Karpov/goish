@@ -1,0 +1,34 @@
+# secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.token
+
+# data and backups
+/data/
+/backups/
+*.dump
+*.dump.gpg
+
+# builds and tests
+/bin/
+/dist/
+/goish
+/*.test
+/*.out
+/coverage.*
+go.work.sum
+
+# editors, agents and systems
+.idea/
+.vscode/
+.claude/
+.codex/
+*.swp
+.DS_Store
+node_modules/
+
+# dependencies are complete, whatever the rules above say
+!/vendor/**

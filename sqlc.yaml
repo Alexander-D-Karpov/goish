@@ -1,0 +1,34 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/db/queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        emit_json_tags: true
+        json_tags_case_style: snake
+        query_parameter_limit: 5
+        output_db_file_name: gen_db.go
+        output_models_file_name: gen_models.go
+        output_files_suffix: .gen
+        overrides:
+          - {db_type: uuid, go_type: github.com/google/uuid.UUID}
+          - {db_type: uuid, nullable: true, go_type: {import: github.com/google/uuid, type: UUID, pointer: true}}
+          - {db_type: timestamptz, go_type: time.Time}
+          - {db_type: timestamptz, nullable: true, go_type: {import: time, type: Time, pointer: true}}
+          - {db_type: date, nullable: true, go_type: {import: time, type: Time, pointer: true}}
+          - {db_type: date, go_type: time.Time}
+          - {db_type: jsonb, go_type: encoding/json.RawMessage}
+          - {db_type: jsonb, nullable: true, go_type: encoding/json.RawMessage}
+          - {column: sessions.token_hash, go_struct_tag: 'json:"-"'}
+          - {column: sessions.csrf, go_struct_tag: 'json:"-"'}
+          - {column: api_tokens.secret_hash, go_struct_tag: 'json:"-"'}
+          - {column: invitations.secret_hash, go_struct_tag: 'json:"-"'}
+          - {column: repositories.hook_secret, go_struct_tag: 'json:"-"'}
+          - {column: push_subscriptions.auth, go_struct_tag: 'json:"-"'}
+          - {column: push_subscriptions.p256dh, go_struct_tag: 'json:"-"'}
+          - {column: users.email, go_struct_tag: 'json:"-"'}

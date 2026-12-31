@@ -1,0 +1,104 @@
+x-app: &app
+  image: ${GOISH_IMAGE:-goish:local}
+  build:
+    context: .
+    target: app
+    args: &args
+      VERSION: ${VERSION:-dev}
+      COMMIT: ${COMMIT:-}
+      DATE: ${DATE:-}
+  restart: unless-stopped
+  env_file: .env
+  environment: &env
+    GOISH_DATABASE_URL: postgres://goish:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/goish?sslmode=disable
+    GOISH_ANALYST_URL: ${GOISH_ANALYST_URL-http://codex:8090}
+    # nginx reaches the published port through the Docker gateway.
+    GOISH_TRUSTED_PROXIES: ${GOISH_TRUSTED_PROXIES:-127.0.0.1/32,172.16.0.0/12,192.168.0.0/16}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [default, data, analyst]
+  volumes: ["files:/data"]
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: goish
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: goish
+    # Only the app and the worker share this network, Codex never sees the database.
+    networks: [data]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goish"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["migrate", "up"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    <<: *app
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-8095}:8080"
+      - "127.0.0.1:${METRICS_HOST_PORT:-9095}:9090"
+    healthcheck:
+      test: ["CMD", "/goish", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    stop_grace_period: 60s
+    ports:
+      - "127.0.0.1:${WORKER_METRICS_HOST_PORT:-9096}:9090"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  codex:
+    image: ${GOISH_CODEX_IMAGE:-goish-codex:local}
+    build:
+      context: .
+      target: codex
+      args: *args
+    restart: unless-stopped
+    # Nothing from .env except the shared secret gets here.
+    environment:
+      GOISH_ANALYST_SECRET: ${GOISH_ANALYST_SECRET:?set GOISH_ANALYST_SECRET in .env}
+      GOISH_ANALYST_PARALLEL: ${GOISH_ANALYST_PARALLEL:-2}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+    networks: [analyst]
+    volumes: ["codex:/codex"]
+    healthcheck:
+      test: ["CMD", "/goish", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  data:
+    internal: true
+  analyst:
+
+volumes:
+  db:
+  files:
+  codex:

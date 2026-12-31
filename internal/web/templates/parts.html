@@ -1,0 +1,95 @@
+{{define "i"}}<i class="i i-{{.}}" aria-hidden="true"></i>{{end}}
+
+{{define "csrf"}}<input type="hidden" name="_csrf" value="{{.CSRF}}">{{end}}
+
+{{define "who"}}{{if .ID}}<span class="who" title="{{.Name}}"><img src="/avatar/{{.ID}}" alt="" loading="lazy" width="22" height="22"></span>{{else}}<span class="who empty" title="{{t "No assignee"}}"></span>{{end}}{{end}}
+
+{{define "bot"}}<span class="who bot" title="{{.}}">C</span>{{end}}
+
+{{define "stub"}}<a class="stub hue-{{.Hue}}" href="/i/{{.Key}}">{{.Key}}</a>{{end}}
+
+{{define "pr"}}<span class="pr {{prioCode .}}">{{if eq . "none"}}{{prioName .}}{{else}}<span title="{{prioName .}}">{{P .}}</span>{{end}}</span>{{end}}
+
+{{define "stage"}}{{if eq .Intake "pending"}}<span class="stage st-triage">{{t "On triage"}}</span>{{else if .Resolution}}<span class="stage st-done">{{resultName .Resolution}}</span>{{else if .Status}}<span class="stage st-{{.Group}}">{{t .Status}}</span>{{end}}{{end}}
+
+{{define "sev"}}{{with .}}<span class="sev {{.}}">{{sevName .}}</span>{{end}}{{end}}
+
+{{define "empty"}}<div class="stack empty" style="gap: 8px; align-items: flex-start; padding: 28px 0"><span class="muted">{{template "i" .Icon}}</span><span style="font-size: 17px; font-weight: 600">{{.Title}}</span>{{with .Text}}<span class="muted">{{.}}</span>{{end}}{{with .Link}}<div class="actions" style="margin-top: 6px"><a class="btn" href="{{.}}">{{$.Action}}</a></div>{{end}}</div>{{end}}
+
+{{define "card"}}{{$v := .View}}{{with .C}}<div class="card hue-{{.Hue}}" id="card-{{.ID}}" data-id="{{.ID}}" data-ref="{{.Key}}" data-version="{{.Version}}">
+<span class="card-top"><a class="stub" href="/i/{{.Key}}" tabindex="-1">{{.Key}}</a>{{template "pr" .Priority}}</span>
+<a class="card-title" href="/i/{{.Key}}" draggable="false">{{.Title}}</a>
+<span class="card-meta">
+{{- if eq .Type "epic"}}<span>{{typeName .Type}}</span>{{end}}
+{{- if .Due}}<span{{if .Overdue}} class="danger"{{end}}>{{due .Due}}</span>{{end}}
+{{- with .Estimate}}<span class="num">{{est .}}</span>{{end}}
+{{- if .ChecksTotal}}<span class="num">{{template "i" "tasks"}}{{.ChecksDone}}/{{.ChecksTotal}}</span>{{end}}
+{{- if .Blockers}}<span class="danger" title="{{t "Blocked by"}} {{join .Blockers ", "}}">{{template "i" "block"}}{{index .Blockers 0}}</span>{{end}}
+{{- if .NeedsReply}}<span class="warn">{{template "i" "chat"}}{{t "Waiting for an answer"}}</span>{{end}}
+{{- if .Resolution}}<span class="ok">{{resultName .Resolution}}</span>{{end}}
+{{- if eq $v "me"}}{{if .Planned}}<span class="only-planned" title="{{t "In my plan"}}">{{template "i" "star"}}</span>{{end}}{{end}}
+{{- template "who" (dict "ID" .AssigneeID "Name" .Assignee)}}</span>
+{{if $.Edit}}<button class="btn plain icon small more" type="button" data-move aria-label="{{t "Move %s" .Key}}">{{template "i" "dots"}}</button>{{end}}
+</div>{{end}}{{end}}
+
+{{define "cards"}}{{range .Column.Cards}}{{template "card" (dict "C" . "View" $.View "Edit" $.Edit)}}{{end}}{{if .Column.Next}}<button class="add" type="button" data-more="{{.Column.Next}}">{{t "Show more"}}</button>{{end}}{{end}}
+
+{{define "board"}}{{$b := .}}{{$open := param .Page.Here "col"}}<div class="board" id="part-board" data-board="{{if .Data.Personal}}me{{else}}project{{end}}" data-mode="{{.Data.Mode}}" data-query="{{.Data.Filter.Encode}}" data-all="{{if .Data.AllDone}}1{{end}}" data-edit="{{if .Data.Edit}}1{{end}}">
+{{range .Data.Columns}}{{$id := column .}}{{$fold := or (eq .Group "backlog") (eq .Group "done")}}
+{{if $fold}}<button class="rail" type="button" data-rail="{{$id}}" aria-expanded="false" aria-label="{{t "Open %s" (t .Name)}}"><span class="num" data-total="{{$id}}">{{.Total}}</span><span>{{t .Name}}</span></button>{{end}}
+<section class="col{{if $fold}} folded{{end}}{{if or (eq $open $id) (and (not $open) (eq .Group "in_progress"))}} shown{{end}}" id="col-{{$id}}" data-col="{{$id}}" data-group="{{.Group}}" data-name="{{t .Name}}" data-limit="{{with .Limit}}{{.}}{{end}}" data-wip="{{.Mode}}" aria-label="{{t .Name}}">
+<div class="col-head st-{{.Group}}"><h2>{{t .Name}}</h2><span class="muted num"><span data-total="{{$id}}">{{.Total}}</span>{{if .Limit}}/{{num .Limit}}{{end}}</span><span class="sum num" data-work title="{{t "Estimated work"}}">{{if .Minutes}}{{work .Minutes}}{{end}}</span>{{if $fold}}<button class="btn plain icon small" type="button" data-fold="{{$id}}" aria-label="{{t "Collapse"}}">{{template "i" "left"}}</button>{{end}}</div>
+<div class="cards">{{template "cards" (dict "Column" . "View" (pickView $b.Data.Personal) "Edit" $b.Data.Edit)}}</div>
+{{if and (eq .Group "done") (not $b.Data.AllDone) .Hidden}}<a class="add" href="{{query $b.Page.Here "all_done" "1" "col" $id}}">{{t "Show older"}}</a>{{end}}
+{{if and $b.Data.Edit (ne .Group "done")}}<a class="add" href="/new?group={{.Group}}{{with $b.Page.Project}}&amp;project={{.Key}}{{end}}{{if .ID}}&amp;status={{.ID}}{{end}}" data-modal>{{template "i" "plus"}}{{t "Add issue"}}</a>{{end}}
+</section>{{end}}
+</div>{{end}}
+
+{{define "column-tabs"}}{{$open := param .Page.Here "col"}}<div class="seg only-m" id="part-tabs" role="group" aria-label="{{t "Status"}}">{{range .Data.Columns}}{{$id := column .}}<a href="{{query $.Page.Here "col" $id}}" data-tab="{{$id}}"{{if or (eq $open $id) (and (not $open) (eq .Group "in_progress"))}} aria-current="true"{{end}}>{{t .Name}} <span class="num" data-total="{{$id}}">{{.Total}}</span></a>{{end}}</div>{{end}}
+
+{{define "rows"}}<div class="scroll"><table class="t"><thead><tr>
+<th scope="col" style="width: 50%">{{t "Issue"}}</th><th scope="col" style="width: 12%">{{t "Priority"}}</th><th scope="col" class="wide" style="width: 13%">{{t "Status"}}</th><th scope="col" class="wide" style="width: 10%">{{t "Estimate"}}</th><th scope="col" style="width: 9%">{{t "Due"}}</th><th scope="col" class="wide" style="width: 6%"><span class="sr">{{t "Assignee"}}</span></th></tr></thead>
+<tbody>{{range .}}<tr data-id="{{.ID}}" data-ref="{{.Key}}" data-version="{{.Version}}"><th scope="row"><div class="row" style="flex-wrap: nowrap; min-width: 0">{{template "stub" .}}<a class="cut" href="/i/{{.Key}}">{{.Title}}</a></div></th>
+<td>{{template "pr" .Priority}}</td><td class="wide">{{template "stage" .}}</td><td class="wide num">{{with .Estimate}}{{est .}}{{end}}</td><td{{if .Overdue}} class="danger"{{end}}>{{due .Due}}</td><td class="wide">{{template "who" (dict "ID" .AssigneeID "Name" .Assignee)}}</td></tr>{{end}}</tbody></table></div>{{end}}
+
+{{define "more"}}{{if .Next}}<div class="row" style="justify-content: center; padding-top: 16px"><a class="btn" href="{{next .Here .Next}}" data-append>{{t "Show more"}}</a></div>{{end}}{{end}}
+
+{{define "files"}}{{if .}}<div class="files">{{range .}}<a class="file" href="/files/{{.ID}}">{{if .Preview}}<img src="/files/{{.ID}}?preview=1" alt="" loading="lazy">{{else}}{{template "i" "clip"}}{{end}}<span class="cut">{{.Name}}</span><span class="muted num">{{size .Size}}</span></a>{{end}}</div>{{end}}{{end}}
+
+{{define "attach"}}<label class="btn">{{template "i" "clip"}}{{t "Attach"}}<input class="sr" type="file" name="file" multiple data-files></label>{{end}}
+
+{{define "act"}}
+{{- if eq .Kind "created"}}{{t "created this issue"}}
+{{- else if eq .Kind "reported"}}{{t "sent this report"}}
+{{- else if eq .Kind "accepted"}}{{t "accepted this report"}}
+{{- else if eq .Kind "rejected"}}{{t "closed this report"}}: {{resultName (.Get "resolution")}}
+{{- else if eq .Kind "returned"}}{{t "returned this report to the inbox"}}
+{{- else if eq .Kind "status"}}{{if .Get "from"}}{{t "moved this from %s to %s" (t (.Get "from")) (t (.Get "to"))}}{{else}}{{t "moved this to %s" (t (.Get "to"))}}{{end}}{{with .Get "note"}}<span class="muted"> {{.}}</span>{{end}}
+{{- else if eq .Kind "assignee"}}{{if .Get "assignee"}}{{t "assigned %s" (.Get "assignee")}}{{else}}{{t "removed the assignee"}}{{end}}
+{{- else if eq .Kind "priority"}}{{t "changed the priority from %s to %s" (prioName (.Get "from")) (prioName (.Get "to"))}}{{with .Get "reason"}}<span class="muted"> {{.}}</span>{{end}}
+{{- else if eq .Kind "estimate"}}{{t "changed the estimate"}}
+{{- else if eq .Kind "linked"}}{{t "linked %s and %s" (.Get "from") (.Get "to")}}
+{{- else if eq .Kind "unlinked"}}{{t "removed a link between %s and %s" (.Get "from") (.Get "to")}}
+{{- else if eq .Kind "checklist"}}{{if .Get "added"}}{{t "added checklist items"}}{{else if .Get "child"}}{{t "turned an item into an issue"}}{{else if .Get "deleted"}}{{t "removed an item"}}{{else if .Get "done"}}{{t "completed an item"}}{{else}}{{t "changed an item"}}{{end}}{{with .Get "text"}}: {{.}}{{end}}
+{{- else if eq .Kind "prepared"}}{{if .Get "suggested"}}{{t "prepared suggestions"}}{{else}}{{t "filled in the fields"}}{{end}}
+{{- else if eq .Kind "blocked"}}{{t "is blocked by %s" (.Get "by")}}
+{{- else if eq .Kind "unblocked"}}{{t "is no longer blocked by %s" (.Get "by")}}
+{{- else if eq .Kind "parent"}}{{t "changed the parent issue"}}
+{{- else if eq .Kind "epic"}}{{t "changed the epic"}}
+{{- else if eq .Kind "criterion"}}{{t "changed an acceptance criterion"}}{{with .Get "text"}}: {{.}}{{end}}
+{{- else if eq .Kind "hidden"}}{{t "hid this issue"}}
+{{- else if eq .Kind "restored"}}{{t "made this issue visible"}}
+{{- else if eq .Kind "comment_hidden"}}{{if .Get "hidden"}}{{t "hid a comment"}}{{else}}{{t "restored a comment"}}{{end}}
+{{- else if eq .Kind "file_removed"}}{{t "removed a file"}}
+{{- else if eq .Kind "reverted"}}{{t "returned the previous value"}}
+{{- else if eq .Kind "rule_failed"}}{{t "a pull request rule could not move this issue"}}
+{{- else if eq .Kind "comment"}}{{t "commented"}}
+{{- else if eq .Kind "question"}}{{t "asked the author"}}
+{{- else if eq .Kind "reply"}}{{t "answered"}}
+{{- else}}{{t "changed the fields"}}{{end}}{{end}}
+
+{{define "actor"}}{{if eq .Source "codex"}}{{template "bot" "Codex"}}{{else if eq .Source "system"}}{{template "bot" "goish"}}{{else}}{{template "who" (dict "ID" .ActorID "Name" .Actor)}}{{end}}{{end}}
+
+{{define "actor-name"}}{{if eq .Source "codex"}}Codex{{else if eq .Source "system"}}goish{{else if .Client}}{{t "%s for %s" .Client .Actor}}{{else}}{{.Actor}}{{end}}{{end}}
+
+{{define "secret-box"}}<template id="secret-box"><div class="notice ok" style="flex-wrap: wrap">{{template "i" "check"}}<div class="grow stack" style="gap: 8px; min-width: 0"><span data-say></span><div class="code" data-secret style="color: var(--ink)"></div></div><button class="btn" type="button" data-copy-secret>{{template "i" "copy"}}{{t "Copy"}}</button></div></template>{{end}}

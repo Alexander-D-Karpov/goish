@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "code-note-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "summary",
+    "priority",
+    "priority_reason",
+    "estimate",
+    "code_status",
+    "evidence",
+    "decisions"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "maxLength": 8000
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "urgent",
+        "high",
+        "normal",
+        "low",
+        "none"
+      ]
+    },
+    "priority_reason": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "estimate": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "min_minutes",
+            "likely_minutes",
+            "max_minutes",
+            "confidence",
+            "reason"
+          ],
+          "properties": {
+            "scope": {
+              "type": "string",
+              "enum": [
+                "delivery",
+                "investigation"
+              ]
+            },
+            "min_minutes": {
+              "type": "integer"
+            },
+            "likely_minutes": {
+              "type": "integer"
+            },
+            "max_minutes": {
+              "type": "integer"
+            },
+            "confidence": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "code_status": {
+      "type": "string",
+      "enum": [
+        "reviewed",
+        "no_match",
+        "unavailable"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "start_line",
+          "end_line",
+          "note"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "start_line": {
+            "type": "integer"
+          },
+          "end_line": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "string",
+        "maxLength": 40
+      }
+    }
+  }
+}

@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.27.5"
+  GOFLAGS: -mod=vendor
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: goish
+          POSTGRES_PASSWORD: goish
+          POSTGRES_DB: goish
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U goish" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}" }
+      - run: test -z "$(gofmt -l cmd internal api migrations client)"
+      - run: go vet ./...
+      - run: go test -race ./...
+        env:
+          GOISH_TEST_DATABASE: postgres://goish:goish@localhost:5433/goish?sslmode=disable
+      - name: The client works without the server module
+        run: go vet ./... && go test ./...
+        working-directory: client
+        env: { GOFLAGS: "", GOWORK: "off" }
+      - name: Migrations go down and up again
+        run: |
+          go run ./cmd/goish migrate up && go run ./cmd/goish migrate down 3 && go run ./cmd/goish migrate up
+        env:
+          GOISH_DEV: "1"
+          GOISH_DATABASE_URL: postgres://goish:goish@localhost:5433/goish?sslmode=disable
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}" }
+      - uses: golangci/golangci-lint-action@v8
+        with: { version: v2.16.0 }
+      - run: make js
+      - name: Known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        env: { GOFLAGS: "" }
+
+  generated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v5
+        with: { go-version: "${{ env.GO_VERSION }}" }
+      - run: make generate vendor
+        env: { GOFLAGS: "" }
+      - name: Committed files match their sources
+        run: git add -A && git diff --cached --exit-code --stat
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Start the whole stack and wait until it is healthy
+        run: |
+          printf 'GOISH_URL=https://issues.example.test\nPOSTGRES_PASSWORD=%s\nGOISH_SECRET_KEY=%s\nGOISH_ANALYST_SECRET=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+          docker compose up -d --build --wait --wait-timeout 180 app worker codex
+          docker compose exec -T app /goish check
+          curl -fsS http://127.0.0.1:8095/readyz
+      - if: failure()
+        run: docker compose logs --tail 200
