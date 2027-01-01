@@ -386,3 +386,20 @@ func (p *page) docs() error {
 	p.view.Meta = Meta{Title: "goish API", Description: p.t("REST API and MCP for scripts and agents"), URL: p.view.base + "/docs/api", Image: p.view.base + "/og/goish.png", Index: true}
 	return p.render("docs", "API", p.web.reference())
 }
+
+func (p *page) chatImage() error {
+	id, e := uuid.Parse(p.PathValue("message"))
+	n, err := strconv.Atoi(p.PathValue("position"))
+	if err != nil || e != nil || n < 0 || n > 4 {
+		return domain.ErrNotFound
+	}
+	mime, data, err := p.web.svc.ChatImage(p.ctx(), p.actor, id, n)
+	if err != nil {
+		return err
+	}
+	p.w.Header().Set("Cache-Control", "private, no-store")
+	p.w.Header().Set("X-Content-Type-Options", "nosniff")
+	p.w.Header().Set("Content-Type", mime)
+	_, err = p.w.Write(data)
+	return err
+}

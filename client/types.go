@@ -167,8 +167,9 @@ type ChatAction struct {
 }
 
 type ChatInput struct {
-	Text     string  `json:"text"`
-	ThreadID *string `json:"thread_id,omitempty"`
+	Images   []string `json:"images,omitempty"`
+	Text     string   `json:"text"`
+	ThreadID *string  `json:"thread_id,omitempty"`
 }
 
 type ChatMessage struct {
@@ -176,6 +177,7 @@ type ChatMessage struct {
 	CreatedAt     time.Time    `json:"created_at"`
 	Error         *string      `json:"error,omitempty"`
 	ID            string       `json:"id"`
+	Images        []string     `json:"images,omitempty"`
 	Memory        []Learned    `json:"memory"`
 	QueuePosition *int64       `json:"queue_position,omitempty"`
 	Role          string       `json:"role"`

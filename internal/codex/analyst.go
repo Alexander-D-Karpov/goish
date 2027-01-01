@@ -254,7 +254,14 @@ func (a *Analyst) Run(ctx context.Context, r Request) (Result, error) {
 		delete(a.turns, t.thread)
 		a.mu.Unlock()
 	}()
-	begin := map[string]any{"threadId": t.thread, "input": []any{map[string]any{"type": "text", "text": r.Prompt}}, "outputSchema": r.Schema}
+	input := []any{map[string]any{"type": "text", "text": r.Prompt}}
+	for _, url := range r.Images {
+		if !strings.HasPrefix(url, "data:image/") {
+			return out, &Problem{Code: Invalid, Text: "Invalid image"}
+		}
+		input = append(input, map[string]any{"type": "image", "url": url})
+	}
+	begin := map[string]any{"threadId": t.thread, "input": input, "outputSchema": r.Schema}
 	if r.Effort != "" {
 		begin["effort"] = r.Effort
 	}

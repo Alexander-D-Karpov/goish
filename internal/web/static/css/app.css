@@ -473,7 +473,15 @@ body[data-page="chat"] { min-height: 0; height: 100dvh; overflow: hidden }
 .talk .prose { overflow-x: auto }
 .talk .prose table { display: block; overflow-x: auto }
 .talk .theirs .btn { white-space: normal; max-width: 100% }
-.talk .write { flex: none; display: flex; align-items: flex-end; gap: 6px; padding: 5px 6px 5px 14px; margin-inline: var(--gutter); border-radius: 21px }
+.talk .write { flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding: 5px 6px 5px 14px; margin-inline: var(--gutter); border-radius: 21px }
+.talk .image-strip { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding-block: 4px; white-space: normal }
+.talk .image-strip[hidden] { display: none }
+.talk .image-strip > * { flex: none; position: relative }
+.talk .image-strip img { display: block; width: 106px; height: 88px; border-radius: 10px; object-fit: contain }
+.talk .drafts { flex-basis: 100% }
+.talk .drafts img { width: 76px; height: clamp(48px, 10dvh, 64px); object-fit: contain; background: var(--soft) }
+.talk .drafts button { position: absolute; top: 0; right: 0; border-radius: 50%; width: 28px; height: 28px; background: #16191ede; color: white; line-height: 1; font-size: 20px }
+.talk .write .attach { margin-left: -8px }
 .talk .write:focus-within { border-color: var(--accent) }
 .talk .write textarea { flex: 1; min-width: 0; min-height: 40px; height: 40px; max-height: min(140px, 26dvh); line-height: 22px; font-size: 16px; padding: 9px 0; border: 0; resize: none; outline: none; background: none; overflow-y: auto }
 .talk .write .btn { flex: none; width: 40px; height: 40px; min-height: 40px; border-radius: 50%; padding: 0 }

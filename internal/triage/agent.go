@@ -189,6 +189,7 @@ func (t *Triager) call(ctx context.Context, w task, r codex.Request, read func(j
 	if err != nil {
 		return nil, err
 	}
+	r.Images = w.box.images
 	var res codex.Result
 	for range maxBusy {
 		if res, err = t.run.Run(ctx, r); err == nil || codex.AsProblem(err).Code != codex.Busy {

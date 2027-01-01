@@ -155,7 +155,11 @@ func (a *API) read(w http.ResponseWriter, r *http.Request, rt route, in any, act
 		actor.Key = id
 	}
 	if rt.in != reflect.TypeFor[none]() {
-		if err := decode(http.MaxBytesReader(w, r.Body, maxBody), in); err != nil {
+		limit := int64(maxBody)
+		if rt.in == reflect.TypeFor[service.ChatInput]() {
+			limit = service.MaxChatBody
+		}
+		if err := decode(http.MaxBytesReader(w, r.Body, limit), in); err != nil {
 			return err
 		}
 	}

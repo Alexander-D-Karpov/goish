@@ -1,4 +1,4 @@
-// Chat with Codex: plain text in, issues out.
+// Chat with Codex. Keep attachments local until the message is accepted.
 import { $, api, fetchParts, morph, report, sure, t } from "/js/core.js";
 import { onEvent } from "/js/live.js";
 
@@ -88,16 +88,76 @@ window.visualViewport?.addEventListener("resize", viewport);
 window.addEventListener("resize", viewport);
 viewport();
 
-if (form) $(".primary", form).disabled = false;
+const drafts = [], picker = form && $('input[type="file"]', form);
+function previews() {
+  const strip = $(".drafts", form);
+  strip.replaceChildren(...drafts.map(item => {
+    const tile = document.createElement("div"), image = document.createElement("img");
+    image.src = item.src;
+    image.alt = item.file.name;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", t("Remove image") + " " + item.file.name);
+    remove.onclick = () => {
+      drafts.splice(drafts.indexOf(item), 1);
+      previews();
+      input.focus();
+    };
+    tile.append(image, remove);
+    return tile;
+  }));
+  strip.hidden = !drafts.length;
+  $(".primary", form).disabled = sending || drafts.some(d => !d.src);
+  fitInput();
+}
+let sending = false;
+function attach(files) {
+  for (const file of files) {
+    const reason = !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+      ? t("Choose valid PNG, JPEG or WebP images")
+      : drafts.length >= 5 ? t("Attach up to five images")
+      : drafts.reduce((sum, d) => sum + d.file.size, file.size) > 10 * 1024 * 1024 ? t("Images must total 10 MB or less") : "";
+    if (reason) { report(new Error(reason)); break; }
+    const reader = new FileReader(), item = { file, src: "" };
+    drafts.push(item);
+    reader.onload = () => { item.src = reader.result; previews(); };
+    reader.onerror = () => {
+      const index = drafts.indexOf(item);
+      if (index >= 0) drafts.splice(index, 1);
+      previews();
+      report(new Error(t("Choose valid PNG, JPEG or WebP images")));
+    };
+    reader.readAsDataURL(file);
+  }
+  previews();
+}
+if (form) {
+  $(".primary", form).disabled = false;
+  $(".attach", form).onclick = () => picker.click();
+  picker.onchange = () => { attach(picker.files); picker.value = ""; };
+  input.addEventListener("paste", event => {
+    if (!event.clipboardData.files.length) return;
+    event.preventDefault();
+    attach(event.clipboardData.files);
+  });
+  for (const kind of ["dragover", "drop"]) talk.addEventListener(kind, event => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    if (kind === "drop") { attach(event.dataTransfer.files); input.focus(); }
+  });
+}
 form?.addEventListener("submit", async event => {
   event.preventDefault();
   const text = form.elements.text.value.trim(), button = $(".primary", form);
-  if (!text || button.disabled) return;
-  button.disabled = true;
+  if ((!text && !drafts.length) || button.disabled) return;
+  const batch = drafts.slice();
+  sending = button.disabled = true;
   button.setAttribute("aria-busy", "true");
   try {
-    const sent = await api("POST", "/chat", { text, ...(thread() && { thread_id: thread() }) });
+    const sent = await api("POST", "/chat", { text, images: batch.map(d => d.src), ...(thread() && { thread_id: thread() }) });
     if (input.value.trim() === text) input.value = "";
+    for (const item of batch) if (drafts.includes(item)) drafts.splice(drafts.indexOf(item), 1);
     fitInput();
     if (!thread()) {
       talk.dataset.thread = sent.thread_id;
@@ -107,7 +167,8 @@ form?.addEventListener("submit", async event => {
     }
     update(true).catch(report);
   } catch (error) { report(error); }
-  button.disabled = false;
+  sending = false;
+  previews();
   button.removeAttribute("aria-busy");
 });
 

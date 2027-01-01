@@ -530,6 +530,12 @@ components:
     ChatInput:
       additionalProperties: false
       properties:
+        images:
+          items:
+            type: string
+          type:
+            - "null"
+            - array
         text:
           type: string
         thread_id:
@@ -557,6 +563,12 @@ components:
         id:
           format: uuid
           type: string
+        images:
+          items:
+            type: string
+          type:
+            - "null"
+            - array
         memory:
           items:
             $ref: '#/components/schemas/Learned'

@@ -82,6 +82,7 @@ func (s *Web) Mount(mux *http.ServeMux) {
 	signed("/codex", (*page).chat)
 	signed("/codex/setup", (*page).codexSetup)
 	signed("/codex/activity", (*page).agentRuns)
+	signed("/codex/images/{message}/{position}", (*page).chatImage)
 	signed("/codex/{thread}", (*page).chat)
 	signed("/admin", (*page).admin)
 	post("/admin/clients", (*page).changeClient)

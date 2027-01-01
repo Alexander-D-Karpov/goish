@@ -31,6 +31,7 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 // box holds what one run may see; every request goes through the rights of its actor.
 type box struct {
+	images   []string
 	fetches  int
 	links    []string
 	searches int

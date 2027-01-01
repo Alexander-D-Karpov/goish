@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const maxRequest = 4 << 20
+const maxRequest = 16 << 20
 
 // Handler is reachable only inside the container network and only with the shared secret.
 func (a *Analyst) Handler(secret string) http.Handler {

@@ -51,6 +51,7 @@ type ChatReply struct {
 }
 
 type ChatMessage struct {
+	Images        []string     `json:"images,omitempty"`
 	ID            uuid.UUID    `json:"id"`
 	Role          string       `json:"role"`
 	Text          string       `json:"text"`
@@ -108,6 +109,9 @@ func (s *Service) Thread(ctx context.Context, a *Actor, id uuid.UUID) (db.ChatTh
 			pending++
 		}
 	}
+	if err := s.chatAttachments(ctx, id, out); err != nil {
+		return t, nil, err
+	}
 	return t, out, s.refreshLearned(ctx, out)
 }
 
@@ -138,6 +142,7 @@ func (s *Service) refreshLearned(ctx context.Context, messages []ChatMessage) er
 }
 
 type ChatInput struct {
+	Images []string   `json:"images,omitempty"`
 	Thread *uuid.UUID `json:"thread_id,omitempty"`
 	Text   string     `json:"text"`
 }
@@ -154,8 +159,15 @@ func (s *Service) Say(ctx context.Context, a *Actor, in ChatInput) (ChatSent, er
 			return ChatSent{}, err
 		}
 		text, err := domain.Text("text", strings.TrimSpace(in.Text), commentLimit)
-		if err != nil || text == "" {
+		images, imageErr := readChatImages(in.Images)
+		if imageErr != nil {
+			return ChatSent{}, imageErr
+		}
+		if err != nil || (text == "" && len(images) == 0) {
 			return ChatSent{}, cmpErr(err, domain.Invalid("text", "Write a message"))
+		}
+		if text == "" {
+			text = "📷"
 		}
 		var t db.ChatThread
 		if in.Thread != nil {
@@ -173,13 +185,19 @@ func (s *Service) Say(ctx context.Context, a *Actor, in ChatInput) (ChatSent, er
 		} else if t, err = tx.AddThread(ctx, a.User.ID, domain.Shorten(text, 80)); err != nil {
 			return ChatSent{}, err
 		}
-		return tx.queueChat(ctx, t.ID, text)
+		return tx.queueChat(ctx, t.ID, text, images...)
 	})
 }
 
-func (tx *Tx) queueChat(ctx context.Context, thread uuid.UUID, text string) (ChatSent, error) {
-	if _, err := tx.AddMessage(ctx, thread, "user", text, "done"); err != nil {
+func (tx *Tx) queueChat(ctx context.Context, thread uuid.UUID, text string, images ...db.ChatImage) (ChatSent, error) {
+	userMsg, err := tx.AddMessage(ctx, thread, "user", text, "done")
+	if err != nil {
 		return ChatSent{}, err
+	}
+	for _, i := range images {
+		if _, err = tx.Exec(ctx, "insert into chat_images(message_id,position,mime,data) values($1,$2,$3,$4)", userMsg.ID, i.Position, i.Mime, i.Data); err != nil {
+			return ChatSent{}, err
+		}
 	}
 	m, err := tx.AddMessage(ctx, thread, "codex", "", "waiting")
 	if err != nil {
@@ -229,6 +247,7 @@ func (s *Service) Message(ctx context.Context, a *Actor, id uuid.UUID) (ChatMess
 }
 
 type ChatTask struct {
+	Images    []string
 	Requested bool
 	People    []ChatPerson
 	Planning  bool
@@ -265,6 +284,12 @@ func (s *Service) StartChat(ctx context.Context, id uuid.UUID) (ChatTask, error)
 	rows, err := s.q.ChatHistory(ctx, id)
 	if err != nil {
 		return t, translate(err)
+	}
+	if len(rows) > 0 {
+		t.Images, err = s.chatInputs(ctx, rows[0].ID)
+		if err != nil {
+			return t, err
+		}
 	}
 	slices.Reverse(rows)
 	for _, r := range rows {

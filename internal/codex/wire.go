@@ -43,6 +43,7 @@ type Login struct {
 }
 
 type Request struct {
+	Images       []string        `json:"images,omitempty"`
 	Instructions string          `json:"instructions"`
 	Prompt       string          `json:"prompt"`
 	Schema       json.RawMessage `json:"schema"`

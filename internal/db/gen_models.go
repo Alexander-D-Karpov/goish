@@ -127,6 +127,13 @@ type BoardProject struct {
 	ProjectID uuid.UUID `json:"project_id"`
 }
 
+type ChatImage struct {
+	MessageID uuid.UUID `json:"message_id"`
+	Position  int16     `json:"position"`
+	Mime      string    `json:"mime"`
+	Data      []byte    `json:"data"`
+}
+
 type ChatMessage struct {
 	ID        uuid.UUID       `json:"id"`
 	ThreadID  uuid.UUID       `json:"thread_id"`
