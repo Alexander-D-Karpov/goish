@@ -26,12 +26,13 @@ type Runner interface {
 }
 
 type Triager struct {
-	Search func(context.Context, string) ([]codex.SearchHit, error)
-	svc    *service.Service
-	run    Runner
-	src    *source.Library
-	log    *slog.Logger
-	pause  time.Duration
+	WebHosts []string
+	Search   func(context.Context, string) ([]codex.SearchHit, error)
+	svc      *service.Service
+	run      Runner
+	src      *source.Library
+	log      *slog.Logger
+	pause    time.Duration
 }
 
 func New(svc *service.Service, run Runner, src *source.Library, log *slog.Logger) *Triager {
@@ -70,6 +71,7 @@ func now(tz string) string {
 
 // brief collects what every task about one issue starts with.
 func (b *box) brief(ctx context.Context, words string, extra map[string]any) (map[string]any, string, error) {
+	b.allowLinks(words)
 	sha, fragments := b.begin(ctx, words)
 	memory, err := b.recall(ctx, b.places, words, firstMemory)
 	if err != nil {
@@ -261,6 +263,7 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 	for _, m := range w.History {
 		history = append(history, line{m.Role, m.Text, m.Actions})
 		if m.Role == "user" {
+			b.allowLinks(m.Text)
 			b.hidden = append(b.hidden, m.Text)
 		}
 	}

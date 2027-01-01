@@ -642,3 +642,62 @@ func TestIdeaPlanReview(t *testing.T) {
 		t.Fatalf("%+v", m.Actions)
 	}
 }
+
+func TestChatQueue(t *testing.T) {
+	ctx := t.Context()
+	s := testkit.Service(t)
+	a := testkit.User(t, s, "owner")
+	must(s.GrantAdmin(ctx, "github", "id-owner", ""))(t)
+	a.User.IsAdmin = true
+	one := must(s.Say(ctx, a, service.ChatInput{Text: "one"}))(t)
+	two := must(s.Say(ctx, a, service.ChatInput{Text: "two", Thread: &one.Thread}))(t)
+	three := must(s.Say(ctx, a, service.ChatInput{Text: "three", Thread: &one.Thread}))(t)
+	other := must(s.Say(ctx, a, service.ChatInput{Text: "independent"}))(t)
+	check := func(msg service.ChatSent, want bool) {
+		t.Helper()
+		var found bool
+		ok(t, s.Pool().QueryRow(ctx, "select exists(select 1 from jobs where kind=$1 and key=$2)", service.JobChat, msg.Reply.String()).Scan(&found))
+		if found != want {
+			t.Fatalf("job %s exists=%t, want %t", msg.Reply, found, want)
+		}
+	}
+	check(one, true)
+	check(two, false)
+	check(three, false)
+	check(other, true)
+	if m := must(s.Message(ctx, a, three.Reply))(t); m.QueuePosition != 2 {
+		t.Fatalf("message position: %d", m.QueuePosition)
+	}
+	if _, err := s.StartChat(ctx, two.Reply); err == nil {
+		t.Fatal("started a queued reply early")
+	}
+	_, list, err := s.Thread(ctx, a, one.Thread)
+	ok(t, err)
+	if len(list) != 6 || list[1].QueuePosition != 0 || list[3].QueuePosition != 1 || list[5].QueuePosition != 2 {
+		t.Fatalf("positions: %+v", list)
+	}
+	first := must(s.StartChat(ctx, one.Reply))(t)
+	if first.Last != "one" || len(first.History) != 1 {
+		t.Fatalf("future context: %+v", first.History)
+	}
+	ok(t, s.FinishChat(ctx, first, service.ChatReply{Reply: "answer"}, 1, 1))
+	check(two, true)
+	check(three, false)
+	second := must(s.StartChat(ctx, two.Reply))(t)
+	if second.Last != "two" || len(second.History) != 3 || second.History[1].Text != "answer" {
+		t.Fatalf("context: %+v", second.History)
+	}
+	ok(t, s.FailChat(ctx, two.Reply, "timeout"))
+	ok(t, s.FailChat(ctx, one.Reply, "late duplicate"))
+	check(three, true)
+	third := must(s.StartChat(ctx, three.Reply))(t)
+	if third.Last != "three" || len(third.History) != 4 {
+		t.Fatalf("context after failure: %+v", third.History)
+	}
+	ok(t, s.FinishChat(ctx, third, service.ChatReply{Reply: "last"}, 1, 1))
+	_, list, err = s.Thread(ctx, a, one.Thread)
+	ok(t, err)
+	if list[1].State != "done" || list[3].State != "failed" || list[5].Text != "last" {
+		t.Fatalf("final messages: %+v", list)
+	}
+}

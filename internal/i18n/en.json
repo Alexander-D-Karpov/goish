@@ -69,5 +69,6 @@
   "tool read_issue": "Reads an issue",
   "tool recall": "Recalls",
   "tool search_code": "Searches the code",
+  "tool web_fetch": "Reads a public page",
   "tool web_search": "Searches the web"
 }

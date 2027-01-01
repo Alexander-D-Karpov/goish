@@ -136,13 +136,26 @@ delete from chat_threads where id = $1 and user_id = $2;
 update chat_threads set updated_at = now() where id = $1;
 
 -- name: AddMessage :one
-insert into chat_messages (thread_id, role, text, state) values ($1, $2, $3, $4) returning *;
+insert into chat_messages (thread_id, role, text, state, created_at) values ($1, $2, $3, $4, clock_timestamp()) returning *;
 
 -- name: ListMessages :many
-select * from chat_messages where thread_id = $1 order by created_at, role desc limit 200;
+select * from chat_messages where thread_id = $1 order by created_at, role desc, id;
+
+-- name: FirstWaiting :one
+select id from chat_messages where thread_id = $1 and role = 'codex' and state = 'waiting'
+order by created_at, id limit 1;
+
+-- name: ChatHistory :many
+select m.* from chat_messages m join chat_messages answer on m.thread_id = answer.thread_id
+where answer.id = $1 and m.state = 'done'
+and (m.created_at < answer.created_at or (m.created_at = answer.created_at and m.role = 'user'))
+order by m.created_at desc, m.role, m.id desc limit 12;
 
 -- name: GetMessage :one
-select sqlc.embed(m), t.user_id,t.idea_version from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1;
+select sqlc.embed(m), t.user_id, t.idea_version,
+  (select count(*) from chat_messages q where m.state = 'waiting' and q.thread_id = m.thread_id
+   and q.role = 'codex' and q.state = 'waiting' and (q.created_at, q.id) < (m.created_at, m.id))::bigint as queue_position
+from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1;
 
 -- name: LockMessage :one
 select * from chat_messages where id = $1 for update;
@@ -172,7 +185,7 @@ insert into chat_threads (user_id,title,idea_id,idea_version) values ($1,$2,$3,$
 select * from chat_threads where id=$1 and user_id=$2 for update;
 
 -- name: LatestReply :one
-select id from chat_messages where thread_id=$1 and role='codex' order by created_at desc limit 1;
+select id from chat_messages where thread_id=$1 and role='codex' order by created_at desc, id desc limit 1;
 
 -- name: LastIdeaThread :one
 select id from chat_threads where idea_id=$1 and user_id=$2 order by idea_version desc limit 1;

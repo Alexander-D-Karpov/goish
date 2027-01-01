@@ -9,6 +9,8 @@
 | Plan | "Break down with Codex" in an epic, story or issue | a tree that you edit before anything is created |
 | Memory | 90 seconds after the team wrote something | decisions, constraints, conventions and facts |
 
+**Each chat has its own queue.** You can send follow-ups while Codex works. They survive a page reload. Codex sees only the conversation up to the current prompt. After a reply or a failure the next message starts automatically. This also applies when refining a plan from an idea.
+
 **Reports of other people wait.** The agent starts by itself only when the author runs the project: the owner, a maintainer or an administrator. Everybody else's text waits in the inbox under "Needs permission". New text from the author after your permission needs a new one.
 
 ## How it looks around
@@ -17,6 +19,7 @@ Codex answers with JSON that has three fields: `note` is one sentence for you, `
 
 | Request | Gives |
 | --- | --- |
+| `web_fetch` | HTTP status and public text or discovery metadata from a configured HTTPS host |
 | `web_search` | up to four public HTTPS sources for a technical query when enabled |
 | `recall` | entries of the memory |
 | `find_issues`, `read_issue` | issues with discussion, commits and links |

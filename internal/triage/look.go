@@ -31,6 +31,8 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 // box holds what one run may see; every request goes through the rights of its actor.
 type box struct {
+	fetches  int
+	links    []string
 	searches int
 	t        *Triager
 	actor    *service.Actor
@@ -60,6 +62,9 @@ func (b *box) withCode() []string {
 
 func (b *box) tools() []string {
 	out := []string{"recall", "find_issues", "read_issue"}
+	if len(b.t.WebHosts) > 0 {
+		out = append(out, "web_fetch")
+	}
 	if b.t.Search != nil {
 		out = append(out, "web_search")
 	}
@@ -116,6 +121,9 @@ func (l look) target() string {
 // look answers one request and shows it to people; a failure is an answer too.
 func (b *box) look(ctx context.Context, run *service.Run, l look) finding {
 	out := finding{Look: l}
+	if l.Tool == "web_fetch" {
+		return b.fetchPage(ctx, run, l)
+	}
 	if l.Tool == "web_search" {
 		return b.search(ctx, run, l)
 	}
@@ -404,6 +412,7 @@ func (b *box) search(ctx context.Context, run *service.Run, l look) finding {
 	hits, err := b.t.Search(ctx, q)
 	var urls []string
 	for _, hit := range hits {
+		b.links = append(b.links, hit.URL)
 		urls = append(urls, hit.URL)
 	}
 	if err != nil || len(hits) == 0 {

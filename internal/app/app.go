@@ -168,6 +168,7 @@ func (a *App) Work(ctx context.Context) {
 	metrics.Watch(a.Service)
 	git := githost.NewClient(a.Config.GitURL, a.Config.GitKey, a.Config.HubKey)
 	agent := triage.New(a.Service, a.client, source.New(git), a.Log)
+	agent.WebHosts = a.Config.WebHosts
 	if a.Config.WebSearch {
 		agent.Search = a.client.Search
 	}

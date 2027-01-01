@@ -550,6 +550,8 @@ components:
           type:
             - "null"
             - array
+        queue_position:
+          type: integer
         role:
           type: string
         state:

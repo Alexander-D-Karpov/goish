@@ -49,6 +49,8 @@ The account lives in its own container with its own volume. The tracker and the 
 
 Every tool of Codex itself is switched off, shell and network included. The agent only answers with JSON, and goish looks things up for it. [AGENT.md](AGENT.md) has the details.
 
+Set `GOISH_WEB_HOSTS` to a comma-separated list of exact public hostnames to let the worker read their homepages, OIDC discovery metadata and explicit page links from the request or search results. The worker uses anonymous HTTPS GET on port 443, no proxy, credentials, JavaScript, query parameters or redirects. It accepts at most four requests per run, with a 512 KiB limit per page. The default is empty.
+
 Optional web search is off by default. Set `GOISH_WEB_SEARCH=1` for the worker and run the matching analyst image. The analyst sends up to three short keyword queries per run to [Exa MCP](https://exa.ai/mcp). Queries are visible to that third party. Keep search disabled for environments where external queries are prohibited. Search results are treated as untrusted text. Source URLs appear in the run history.
 
 ## Agents on your computer (MCP)

@@ -47,18 +47,22 @@ type ChatReply struct {
 }
 
 type ChatMessage struct {
-	ID        uuid.UUID    `json:"id"`
-	Role      string       `json:"role"`
-	Text      string       `json:"text"`
-	Actions   []ChatAction `json:"actions"`
-	State     string       `json:"state"`
-	Error     string       `json:"error,omitempty"`
-	CreatedAt time.Time    `json:"created_at"`
-	Learned   []Learned    `json:"memory"`
+	ID            uuid.UUID    `json:"id"`
+	Role          string       `json:"role"`
+	Text          string       `json:"text"`
+	Actions       []ChatAction `json:"actions"`
+	State         string       `json:"state"`
+	Error         string       `json:"error,omitempty"`
+	CreatedAt     time.Time    `json:"created_at"`
+	Learned       []Learned    `json:"memory"`
+	QueuePosition int          `json:"queue_position,omitempty"`
 }
 
 func chatMessage(m db.ChatMessage) ChatMessage {
-	return ChatMessage{m.ID, m.Role, m.Text, decode[[]ChatAction](m.Actions), m.State, m.Error, m.CreatedAt, decode[[]Learned](m.Memories)}
+	return ChatMessage{
+		ID: m.ID, Role: m.Role, Text: m.Text, Actions: decode[[]ChatAction](m.Actions),
+		State: m.State, Error: m.Error, CreatedAt: m.CreatedAt, Learned: decode[[]Learned](m.Memories),
+	}
 }
 
 func (s *Service) mayChat(a *Actor) error {
@@ -92,8 +96,13 @@ func (s *Service) Thread(ctx context.Context, a *Actor, id uuid.UUID) (db.ChatTh
 		return t, nil, translate(err)
 	}
 	out := make([]ChatMessage, len(rows))
+	pending := 0
 	for n, m := range rows {
 		out[n] = chatMessage(m)
+		if m.State == "waiting" {
+			out[n].QueuePosition = pending
+			pending++
+		}
 	}
 	return t, out, s.refreshLearned(ctx, out)
 }
@@ -157,13 +166,6 @@ func (s *Service) Say(ctx context.Context, a *Actor, in ChatInput) (ChatSent, er
 					return ChatSent{}, err
 				}
 			}
-			old, err := tx.ListMessages(ctx, t.ID)
-			if err != nil {
-				return ChatSent{}, err
-			}
-			if slices.ContainsFunc(old, func(m db.ChatMessage) bool { return m.State == "waiting" }) {
-				return ChatSent{}, domain.Conflict("busy", "Codex is still answering the previous message")
-			}
 		} else if t, err = tx.AddThread(ctx, a.User.ID, domain.Shorten(text, 80)); err != nil {
 			return ChatSent{}, err
 		}
@@ -182,7 +184,20 @@ func (tx *Tx) queueChat(ctx context.Context, thread uuid.UUID, text string) (Cha
 	if err := tx.TouchThread(ctx, thread); err != nil {
 		return ChatSent{}, err
 	}
-	return ChatSent{thread, m.ID}, tx.enqueue(ctx, JobChat, m.ID.String(), map[string]any{"message": m.ID}, 2)
+	first, err := tx.FirstWaiting(ctx, thread)
+	if err != nil {
+		return ChatSent{}, err
+	}
+	if first == m.ID {
+		if err := tx.scheduleChat(ctx, m.ID); err != nil {
+			return ChatSent{}, err
+		}
+	}
+	return ChatSent{thread, m.ID}, tx.chatEvent(ctx, tx.actor.User.ID, m)
+}
+
+func (tx *Tx) scheduleChat(ctx context.Context, id uuid.UUID) error {
+	return tx.enqueue(ctx, JobChat, id.String(), map[string]any{"message": id}, 2)
 }
 
 func (s *Service) DeleteThread(ctx context.Context, a *Actor, id uuid.UUID) error {
@@ -204,7 +219,9 @@ func (s *Service) Message(ctx context.Context, a *Actor, id uuid.UUID) (ChatMess
 	if err != nil || m.UserID != a.User.ID {
 		return ChatMessage{}, domain.ErrNotFound
 	}
-	return chatMessage(m.ChatMessage), nil
+	out := chatMessage(m.ChatMessage)
+	out.QueuePosition = int(m.QueuePosition)
+	return out, nil
 }
 
 type ChatTask struct {
@@ -227,6 +244,9 @@ func (s *Service) StartChat(ctx context.Context, id uuid.UUID) (ChatTask, error)
 	if err != nil {
 		return t, translate(err)
 	}
+	if m.QueuePosition > 0 {
+		return t, domain.Conflict("queued", "In queue")
+	}
 	t.Message = m.ChatMessage
 	t.Planning = m.IdeaVersion > 0
 	if t.User, err = s.q.GetUser(ctx, m.UserID); err != nil {
@@ -235,19 +255,18 @@ func (s *Service) StartChat(ctx context.Context, id uuid.UUID) (ChatTask, error)
 	if t.Settings, err = s.CodexSettings(ctx); err != nil {
 		return t, err
 	}
-	rows, err := s.q.ListMessages(ctx, m.ChatMessage.ThreadID)
+	// Later prompts may already be in the same thread when the worker starts.
+	rows, err := s.q.ChatHistory(ctx, id)
 	if err != nil {
 		return t, translate(err)
 	}
+	slices.Reverse(rows)
 	for _, r := range rows {
-		if r.ID != id && r.State == "done" {
-			t.History = append(t.History, chatMessage(r))
-			if r.Role == "user" {
-				t.Last = r.Text
-			}
+		t.History = append(t.History, chatMessage(r))
+		if r.Role == "user" {
+			t.Last = r.Text
 		}
 	}
-	t.History = t.History[max(0, len(t.History)-12):]
 	found, _ := s.pool.Query(ctx, `select p.id from projects p join analysis_policies a on a.project_id = p.id and a.mode <> 'off' left join members m on m.project_id = p.id and m.user_id = $1
 		where p.archived_at is null and (p.owner_id = $1 or m.role in ('member', 'maintainer')) order by p.key limit 50`, t.User.ID)
 	ids, err := pgx.CollectRows(found, pgx.RowTo[uuid.UUID])
@@ -279,16 +298,7 @@ func (s *Service) FinishChat(ctx context.Context, t ChatTask, reply ChatReply, i
 			s.runAction(ctx, t.User, act)
 		}
 	}
-	err = s.q.FinishMessage(ctx, db.FinishMessageParams{ID: t.Message.ID, Text: reply.Reply, Actions: raw(reply.Actions), State: "done", TokensIn: in, TokensOut: out})
-	if err != nil {
-		return translate(err)
-	}
-	if len(learned) > 0 {
-		if err := s.q.SetMessageMemories(ctx, t.Message.ID, raw(learned)); err != nil {
-			return translate(err)
-		}
-	}
-	return s.chatEvent(ctx, t.User.ID, t.Message)
+	return s.completeChat(ctx, t.User.ID, t.Message, db.FinishMessageParams{ID: t.Message.ID, Text: reply.Reply, Actions: raw(reply.Actions), State: "done", TokensIn: in, TokensOut: out}, learned)
 }
 
 // learnFromChat remembers decisions that the person has just written, each in its own project.
@@ -328,14 +338,45 @@ func (s *Service) FailChat(ctx context.Context, id uuid.UUID, reason string) err
 	if err != nil {
 		return translate(err)
 	}
-	if err := s.q.FinishMessage(ctx, db.FinishMessageParams{ID: id, Actions: raw([]ChatAction{}), State: "failed", Error: reason}); err != nil {
-		return translate(err)
-	}
-	return s.chatEvent(ctx, m.UserID, m.ChatMessage)
+	return s.completeChat(ctx, m.UserID, m.ChatMessage, db.FinishMessageParams{ID: id, Actions: raw([]ChatAction{}), State: "failed", Error: reason}, nil)
 }
 
-func (s *Service) chatEvent(ctx context.Context, user uuid.UUID, m db.ChatMessage) error {
-	_, err := s.q.AddOutbox(ctx, db.AddOutboxParams{Kind: "chat", UserID: &user, ActorID: &user, Data: raw(map[string]any{"thread": m.ThreadID, "message": m.ID})})
+// Say and completion take the same thread lock. Only the head has a job, and
+// closing it and scheduling its successor commit together, even on failure.
+func (s *Service) completeChat(ctx context.Context, user uuid.UUID, m db.ChatMessage, result db.FinishMessageParams, learned []Learned) error {
+	return s.tx(ctx, nil, func(tx *Tx) error {
+		if _, err := tx.LockThread(ctx, m.ThreadID, user); err != nil {
+			return err
+		}
+		first, err := tx.FirstWaiting(ctx, m.ThreadID)
+		if missing(err) || (err == nil && first != m.ID) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err = tx.FinishMessage(ctx, result); err != nil {
+			return err
+		}
+		if len(learned) > 0 {
+			if err = tx.SetMessageMemories(ctx, m.ID, raw(learned)); err != nil {
+				return err
+			}
+		}
+		next, err := tx.FirstWaiting(ctx, m.ThreadID)
+		if err == nil {
+			if err = tx.scheduleChat(ctx, next); err != nil {
+				return err
+			}
+		} else if !missing(err) {
+			return err
+		}
+		return tx.chatEvent(ctx, user, m)
+	})
+}
+
+func (tx *Tx) chatEvent(ctx context.Context, user uuid.UUID, m db.ChatMessage) error {
+	_, err := tx.AddOutbox(ctx, db.AddOutboxParams{Kind: "chat", UserID: &user, ActorID: &user, Data: raw(map[string]any{"thread": m.ThreadID, "message": m.ID})})
 	return translate(err)
 }
 

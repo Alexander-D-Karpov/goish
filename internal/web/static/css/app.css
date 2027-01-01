@@ -450,13 +450,39 @@ dialog.panel .panel-in { padding: 14px 20px 28px; display: flex; flex-direction:
 .rail[aria-expanded="true"] { display: none }
 
 /* codex chat */
-.chat { display: grid; grid-template-columns: 240px minmax(0, 1fr); flex: 1; min-height: 0 }
-.chat .history { border-right: 1px solid var(--line); padding: 10px }
-.talk { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px; max-width: 900px; width: 100% }
-.talk .mine { align-self: flex-end; max-width: 80%; background: var(--soft); border-radius: 8px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere }
+body[data-page="chat"] { min-height: 0; height: 100dvh; overflow: hidden }
+[data-page="chat"] .frame { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr) }
+[data-page="chat"] .main { min-height: 0 }
+[data-page="chat"] .tabs, .chat-head { flex: none }
+.chat-menu[hidden], .chat-menu [hidden] { display: none }
+.chat-menu > .menu-list { overscroll-behavior: contain; max-width: min(320px, calc(100vw - 80px)) }
+.chat-menu [data-drop-thread] { color: var(--danger) }
+.chat-recent > .muted { display: block; padding: 8px 12px 2px; font-size: 12px }
+.chat-recent a[aria-current] { background: var(--soft) }
+.chat { display: grid; grid-template-columns: 224px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0 }
+.chat .history { overscroll-behavior: contain; border-right: 1px solid var(--line); padding: 10px; min-width: 0; overflow-y: auto }
+.talk { display: flex; flex-direction: column; min-width: 0; min-height: 0; max-width: 900px; width: 100%; margin-inline: auto; padding-bottom: 14px; --gutter: 22px }
+.talk > .notice { margin: 8px var(--gutter) }
+.transcript { position: relative; flex: 1; min-height: 0 }
+.transcript .latest { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); border-radius: 50%; box-shadow: var(--shadow); border-color: var(--line-strong) }
+#part-talk { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 12px var(--gutter) 18px; overflow-wrap: anywhere; scrollbar-width: thin }
+#part-talk > * { flex: none; min-width: 0 }
+.chat-mode { align-self: center; text-align: center; max-width: 44ch; font-size: 12px }
+.talk .mine { align-self: flex-end; max-width: 84%; background: var(--soft); border-radius: 16px 16px 4px 16px; padding: 10px 14px; white-space: pre-wrap }
 .talk .theirs { display: flex; gap: 12px; align-items: flex-start }
-.talk .write { position: sticky; bottom: 12px }
-.talk .write textarea { border: 0; padding: 0; background: none; outline: 0 !important }
+.talk .theirs :is(.prose, .items, .steps, .text, .row, form, .stack) { min-width: 0; max-width: 100% }
+.talk .prose { overflow-x: auto }
+.talk .prose table { display: block; overflow-x: auto }
+.talk .theirs .btn { white-space: normal; max-width: 100% }
+.talk .write { flex: none; display: flex; align-items: flex-end; gap: 6px; padding: 5px 6px 5px 14px; margin-inline: var(--gutter); border-radius: 21px }
+.talk .write:focus-within { border-color: var(--accent) }
+.talk .write textarea { flex: 1; min-width: 0; min-height: 40px; height: 40px; max-height: min(140px, 26dvh); line-height: 22px; font-size: 16px; padding: 9px 0; border: 0; resize: none; outline: none; background: none; overflow-y: auto }
+.talk .write .btn { flex: none; width: 40px; height: 40px; min-height: 40px; border-radius: 50%; padding: 0 }
+.talk .write .btn[disabled] { opacity: .55 }
+@media (max-width: 1099px) {
+ .chat { grid-template-columns: minmax(0, 1fr) }
+ .chat .history { display: none }
+}
 .dots::after { content: "…"; animation: dots 1.2s steps(3) infinite }
 @keyframes dots { 0% { opacity: .2 } 100% { opacity: 1 } }
 .code-big { font: 600 32px/1 var(--mono); letter-spacing: .04em; padding: 14px 16px; background: var(--bg); border-radius: 8px }
@@ -477,10 +503,22 @@ dialog.panel .panel-in { padding: 14px 20px 28px; display: flex; flex-direction:
   dialog.modal { margin: 8px auto auto }
   dialog.modal > .pop { max-height: calc(100dvh - 16px) }
   .toasts { bottom: 84px; width: 94vw }
-  .chat { grid-template-columns: minmax(0, 1fr) }
-  .chat .history { display: none }
-  .talk { padding: 16px }
-  .talk .write { bottom: 76px }
+  body[data-page="chat"] { height: var(--chat-height, 100dvh) }
+  [data-page="chat"] .main { padding-bottom: calc(54px + max(8px, env(safe-area-inset-bottom))) }
+  [data-page="chat"] .chat-head { flex-wrap: nowrap; min-height: 54px; padding-block: 6px; gap: 6px }
+  body[data-page="chat"] .main > .chat-head > .grow { display: block }
+  .chat-head .menu { top: 10px }
+  .chat-head .new-chat { padding-inline: 8px; font-size: 13px }
+  .chat-head .menu-list { max-width: calc(100vw - 80px) }
+  [data-page="chat"] .tabs { justify-content: space-between; gap: 12px }
+  [data-page="chat"] .tabs a { font-size: 13px; padding-block: 9px; white-space: normal; text-align: center; align-content: center; line-height: 1.2 }
+  .talk { --gutter: 12px; padding-bottom: 8px }
+  .talk .theirs > .bot { display: none }
+  .talk .mine { max-width: 92% }
+  .talk .write textarea { max-height: min(112px, 24dvh) }
+  [data-page="chat"].typing .tabbar { display: none }
+  [data-page="chat"].typing .main { padding-bottom: env(safe-area-inset-bottom) }
+  [data-page="chat"].typing .tabs { display: none }
   .col:not(.shown) { display: none }
   .col-head [data-fold] { display: none }
   .main > .bar > .grow { display: none }

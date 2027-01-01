@@ -181,7 +181,7 @@ func (q *Queries) AddIdeaPlan(ctx context.Context, userID uuid.UUID, title strin
 }
 
 const addMessage = `-- name: AddMessage :one
-insert into chat_messages (thread_id, role, text, state) values ($1, $2, $3, $4) returning id, thread_id, role, text, actions, state, error, tokens_in, tokens_out, created_at, memories
+insert into chat_messages (thread_id, role, text, state, created_at) values ($1, $2, $3, $4, clock_timestamp()) returning id, thread_id, role, text, actions, state, error, tokens_in, tokens_out, created_at, memories
 `
 
 func (q *Queries) AddMessage(ctx context.Context, threadID uuid.UUID, role string, text string, state string) (ChatMessage, error) {
@@ -275,6 +275,45 @@ func (q *Queries) AddThread(ctx context.Context, userID uuid.UUID, title string)
 		&i.IdeaVersion,
 	)
 	return i, err
+}
+
+const chatHistory = `-- name: ChatHistory :many
+select m.id, m.thread_id, m.role, m.text, m.actions, m.state, m.error, m.tokens_in, m.tokens_out, m.created_at, m.memories from chat_messages m join chat_messages answer on m.thread_id = answer.thread_id
+where answer.id = $1 and m.state = 'done'
+and (m.created_at < answer.created_at or (m.created_at = answer.created_at and m.role = 'user'))
+order by m.created_at desc, m.role, m.id desc limit 12
+`
+
+func (q *Queries) ChatHistory(ctx context.Context, id uuid.UUID) ([]ChatMessage, error) {
+	rows, err := q.db.Query(ctx, chatHistory, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChatMessage
+	for rows.Next() {
+		var i ChatMessage
+		if err := rows.Scan(
+			&i.ID,
+			&i.ThreadID,
+			&i.Role,
+			&i.Text,
+			&i.Actions,
+			&i.State,
+			&i.Error,
+			&i.TokensIn,
+			&i.TokensOut,
+			&i.CreatedAt,
+			&i.Memories,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const clearMain = `-- name: ClearMain :exec
@@ -456,6 +495,18 @@ func (q *Queries) FinishPlan(ctx context.Context, issueID uuid.UUID, state strin
 	return err
 }
 
+const firstWaiting = `-- name: FirstWaiting :one
+select id from chat_messages where thread_id = $1 and role = 'codex' and state = 'waiting'
+order by created_at, id limit 1
+`
+
+func (q *Queries) FirstWaiting(ctx context.Context, threadID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, firstWaiting, threadID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getAnalysis = `-- name: GetAnalysis :one
 select id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at, requested_by, feedback from analyses where id = $1
 `
@@ -511,13 +562,17 @@ func (q *Queries) GetConfirmation(ctx context.Context, iD uuid.UUID, userID uuid
 }
 
 const getMessage = `-- name: GetMessage :one
-select m.id, m.thread_id, m.role, m.text, m.actions, m.state, m.error, m.tokens_in, m.tokens_out, m.created_at, m.memories, t.user_id,t.idea_version from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1
+select m.id, m.thread_id, m.role, m.text, m.actions, m.state, m.error, m.tokens_in, m.tokens_out, m.created_at, m.memories, t.user_id, t.idea_version,
+  (select count(*) from chat_messages q where m.state = 'waiting' and q.thread_id = m.thread_id
+   and q.role = 'codex' and q.state = 'waiting' and (q.created_at, q.id) < (m.created_at, m.id))::bigint as queue_position
+from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1
 `
 
 type GetMessageRow struct {
-	ChatMessage ChatMessage `json:"chat_message"`
-	UserID      uuid.UUID   `json:"user_id"`
-	IdeaVersion int64       `json:"idea_version"`
+	ChatMessage   ChatMessage `json:"chat_message"`
+	UserID        uuid.UUID   `json:"user_id"`
+	IdeaVersion   int64       `json:"idea_version"`
+	QueuePosition int64       `json:"queue_position"`
 }
 
 func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (GetMessageRow, error) {
@@ -537,6 +592,7 @@ func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (GetMessageRow, 
 		&i.ChatMessage.Memories,
 		&i.UserID,
 		&i.IdeaVersion,
+		&i.QueuePosition,
 	)
 	return i, err
 }
@@ -886,7 +942,7 @@ func (q *Queries) LatestAnalysis(ctx context.Context, issueID uuid.UUID) (Analys
 }
 
 const latestReply = `-- name: LatestReply :one
-select id from chat_messages where thread_id=$1 and role='codex' order by created_at desc limit 1
+select id from chat_messages where thread_id=$1 and role='codex' order by created_at desc, id desc limit 1
 `
 
 func (q *Queries) LatestReply(ctx context.Context, threadID uuid.UUID) (uuid.UUID, error) {
@@ -909,7 +965,7 @@ func (q *Queries) LinkPull(ctx context.Context, repositoryID uuid.UUID, number i
 }
 
 const listMessages = `-- name: ListMessages :many
-select id, thread_id, role, text, actions, state, error, tokens_in, tokens_out, created_at, memories from chat_messages where thread_id = $1 order by created_at, role desc limit 200
+select id, thread_id, role, text, actions, state, error, tokens_in, tokens_out, created_at, memories from chat_messages where thread_id = $1 order by created_at, role desc, id
 `
 
 func (q *Queries) ListMessages(ctx context.Context, threadID uuid.UUID) ([]ChatMessage, error) {

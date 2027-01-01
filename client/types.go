@@ -168,14 +168,15 @@ type ChatInput struct {
 }
 
 type ChatMessage struct {
-	Actions   []ChatAction `json:"actions"`
-	CreatedAt time.Time    `json:"created_at"`
-	Error     *string      `json:"error,omitempty"`
-	ID        string       `json:"id"`
-	Memory    []Learned    `json:"memory"`
-	Role      string       `json:"role"`
-	State     string       `json:"state"`
-	Text      string       `json:"text"`
+	Actions       []ChatAction `json:"actions"`
+	CreatedAt     time.Time    `json:"created_at"`
+	Error         *string      `json:"error,omitempty"`
+	ID            string       `json:"id"`
+	Memory        []Learned    `json:"memory"`
+	QueuePosition *int64       `json:"queue_position,omitempty"`
+	Role          string       `json:"role"`
+	State         string       `json:"state"`
+	Text          string       `json:"text"`
 }
 
 type ChatSent struct {
