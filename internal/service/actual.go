@@ -103,7 +103,7 @@ func (s *Service) effortBrief(ctx context.Context, d Detail) ([]string, error) {
 	if !d.Access.Member {
 		return nil, nil
 	}
-	lines := []string{"Track active work only. Before review use set_issue_actual with total minutes and expected_version. Preserve previous time. An independent reviewer moves verified work to testing for the user."}
+	lines := []string{"Track active work only. Move to in_progress before work, then review as soon as the code is ready. Verify your own work, deploy when authorized and check the live result. Record cumulative minutes with set_issue_actual and expected_version. Move immediately to testing for the user. Only mark done on explicit instruction."}
 	if d.Estimate != nil {
 		e := d.Estimate
 		lines = append(lines, fmt.Sprintf("Estimate (%s), min/likely/max in minutes %d/%d/%d", e.Scope, e.Min, e.Likely, e.Max))
