@@ -166,7 +166,9 @@ function frame() {
   lifted.style.left = `${x - dx}px`;
   lifted.style.top = `${y - dy}px`;
   const edge = 70, area = board();
-  if (y < edge) scrollBy(0, -14); else if (y > innerHeight - edge) scrollBy(0, 14);
+  const scroller = wide.matches ? document.elementFromPoint(x,y)?.closest(".col") : window;
+  const top = wide.matches ? area.getBoundingClientRect().top : 0;
+  if (y < top + edge) scroller?.scrollBy(0, -14); else if (y > innerHeight - edge) scroller?.scrollBy(0, 14);
   const box = area.getBoundingClientRect();
   if (x < box.left + edge) area.scrollLeft -= 12; else if (x > box.right - edge) area.scrollLeft += 12;
   aim(x, y);
@@ -285,3 +287,29 @@ document.addEventListener("keydown", e => {
 
 document.addEventListener("patched", applyFolds);
 applyFolds();
+
+function syncRail() {
+  const area = board(), rail = $("#part-scroll");
+  if (!area || !rail) return;
+  const end = area.scrollWidth - area.clientWidth;
+  rail.hidden = !wide.matches || end <= 1;
+  if (rail.hidden) return;
+  const slider = $("input", rail);
+  slider.max = end;
+  slider.value = area.scrollLeft;
+  rail.firstElementChild.disabled = area.scrollLeft <= 1;
+  rail.lastElementChild.disabled = area.scrollLeft >= end - 1;
+}
+
+document.addEventListener("input", e => {
+  if (e.target.matches("#part-scroll input")) board().scrollLeft = e.target.valueAsNumber;
+});
+document.addEventListener("click", e => {
+  const button = e.target.closest("[data-scroll-by]");
+  if (button) board().scrollBy({ left: Number(button.dataset.scrollBy) * ($(".col:not(.folded)")?.clientWidth || 230), behavior: "smooth" });
+  if (e.target.closest("[data-fold], [data-rail]")) requestAnimationFrame(syncRail);
+});
+board().addEventListener("scroll", syncRail, { passive:true });
+new ResizeObserver(syncRail).observe(board());
+document.addEventListener("patched", syncRail);
+syncRail();

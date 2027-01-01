@@ -41,7 +41,7 @@
 
 {{define "cards"}}{{range .Column.Cards}}{{template "card" (dict "C" . "View" $.View "Edit" $.Edit)}}{{end}}{{if .Column.Next}}<button class="add" type="button" data-more="{{.Column.Next}}">{{t "Show more"}}</button>{{end}}{{end}}
 
-{{define "board"}}{{$b := .}}{{$open := .Data.SelectedColumn .Page.Here}}<div class="board" id="part-board" data-board="{{if .Data.Personal}}me{{else}}project{{end}}" data-mode="{{.Data.Mode}}" data-query="{{.Data.Filter.Encode}}" data-all="{{if .Data.AllDone}}1{{end}}" data-edit="{{if .Data.Edit}}1{{end}}">
+{{define "board"}}{{$b := .}}{{$open := .Data.SelectedColumn .Page.Here}}<div class="board" id="part-board" tabindex="0" role="region" aria-label="{{t "Board"}}" data-board="{{if .Data.Personal}}me{{else}}project{{end}}" data-mode="{{.Data.Mode}}" data-query="{{.Data.Filter.Encode}}" data-all="{{if .Data.AllDone}}1{{end}}" data-edit="{{if .Data.Edit}}1{{end}}">
 {{range .Data.Columns}}{{$id := column .}}{{$fold := or (eq .Group "backlog") (eq .Group "done")}}
 {{if $fold}}<button class="rail" type="button" data-rail="{{$id}}" aria-expanded="false" aria-label="{{t "Open %s" (t .Name)}}"><span class="num" data-total="{{$id}}">{{.Total}}</span><span>{{t .Name}}</span></button>{{end}}
 <section class="col{{if $fold}} folded{{end}}{{if eq $open $id}} shown{{end}}" id="col-{{$id}}" data-col="{{$id}}" data-group="{{.Group}}" data-name="{{t .Name}}" data-limit="{{with .Limit}}{{.}}{{end}}" data-wip="{{.Mode}}" aria-label="{{t .Name}}">
@@ -50,7 +50,7 @@
 {{if and (eq .Group "done") (not $b.Data.AllDone) .Hidden}}<a class="add" href="{{query $b.Page.Here "all_done" "1" "col" $id}}">{{t "Show older"}}</a>{{end}}
 {{if and $b.Data.Edit (ne .Group "done")}}<a class="add" href="/new?group={{.Group}}{{with $b.Page.Project}}&amp;project={{.Key}}{{end}}{{if .ID}}&amp;status={{.ID}}{{end}}" data-modal>{{template "i" "plus"}}{{t "Add issue"}}</a>{{end}}
 </section>{{end}}
-</div>{{end}}
+</div><div id="part-scroll" class="board-scroll" hidden><button type="button" class="btn plain small icon" data-scroll-by="-1" aria-label="{{t "Previous columns"}}">{{template "i" "left"}}</button><input type="range" min="0" max="1" value="0" aria-label="{{t "Scroll board horizontally"}}" aria-controls="part-board"><button type="button" class="btn plain small icon" data-scroll-by="1" aria-label="{{t "Next columns"}}">{{template "i" "right"}}</button></div>{{end}}
 
 {{define "column-tabs"}}{{$open := .Data.SelectedColumn .Page.Here}}<div class="seg only-m" id="part-tabs" role="group" aria-label="{{t "Status"}}">{{range .Data.Columns}}{{$id := column .}}<a href="{{query $.Page.Here "col" $id}}" data-tab="{{$id}}"{{if eq $open $id}} aria-current="true"{{end}}>{{t .Name}} <span class="num" data-total="{{$id}}">{{.Total}}</span></a>{{end}}</div>{{end}}
 
