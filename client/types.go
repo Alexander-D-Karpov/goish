@@ -400,6 +400,10 @@ type CriterionRefList struct {
 	NextCursor string         `json:"next_cursor"`
 }
 
+type DeleteIssue struct {
+	Confirm string `json:"confirm"` // exact issue key from the confirmation dialog
+}
+
 type Detail struct {
 	ActualMinutes      *int64            `json:"actual_minutes,omitempty"`
 	AllowedActions     []string          `json:"allowed_actions"`

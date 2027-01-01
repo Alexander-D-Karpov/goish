@@ -110,7 +110,10 @@ async function after(form, { body, headers }) {
   const next = headers.get("X-Next");
   if (d.report !== undefined) return void (location.href = body.key ? next : next.split("?")[0]);
   if (d.newIssue !== undefined) return createdIssue(form, body);
-  if (d.go !== undefined && next) return void (location.href = next);
+  if (d.go !== undefined && next) {
+    document.body.dataset.leaving = "1";
+    return void (location.href = next);
+  }
   if (d.close !== undefined) form.closest("dialog") && shut(form.closest("dialog"));
   form.closest("details.menu-box")?.removeAttribute("open");
   if (d.reset !== undefined) {

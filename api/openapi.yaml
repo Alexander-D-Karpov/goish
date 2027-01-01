@@ -1234,6 +1234,15 @@ components:
         - items
         - next_cursor
       type: object
+    DeleteIssue:
+      additionalProperties: false
+      properties:
+        confirm:
+          description: exact issue key from the confirmation dialog
+          type: string
+      required:
+        - confirm
+      type: object
     Detail:
       additionalProperties: false
       properties:
@@ -7030,6 +7039,47 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: Problem
       summary: Ask Codex for a plan
+      tags:
+        - issues
+  /issues/{ref}/delete:
+    post:
+      description: Works only from the web interface.
+      operationId: postIssuesByRefDelete
+      parameters:
+        - in: path
+          name: ref
+          required: true
+          schema:
+            type: string
+        - description: Repeat a request with the same key to get the same result
+          in: header
+          name: Idempotency-Key
+          schema:
+            format: uuid
+            type: string
+        - description: ETag of the version you are changing
+          in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteIssue'
+      responses:
+        "204":
+          description: Success
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+      security:
+        - session: []
+      summary: Delete an issue after confirming its key
       tags:
         - issues
   /issues/{ref}/epic:

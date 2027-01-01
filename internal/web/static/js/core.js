@@ -147,6 +147,7 @@ export async function refresh(parts, url = pageURL()) {
 export async function reload() {
   let res;
   try { res = await fetch(pageURL()); } catch { throw new Failure(0); }
+  if (document.body.dataset.leaving || $("form[data-go] [aria-busy=true]")) return;
   if (res.redirected || !res.ok) return location.reload();
   const page = new DOMParser().parseFromString(await res.text(), "text/html");
   for (const id of ["main", "part-side"]) {
