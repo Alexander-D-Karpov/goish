@@ -11,7 +11,7 @@ function bottom() {
   $("#part-talk").lastElementChild?.scrollIntoView({ block: "end", behavior: "smooth" });
 }
 
-form.addEventListener("submit", async event => {
+form?.addEventListener("submit", async event => {
   event.preventDefault();
   const text = form.elements.text.value.trim(), button = $(".primary", form);
   if (!text) return;
@@ -29,7 +29,7 @@ form.addEventListener("submit", async event => {
   button.removeAttribute("aria-busy");
 });
 
-form.elements.text.addEventListener("keydown", event => {
+form?.elements.text.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(pointer: fine)").matches) { event.preventDefault(); form.requestSubmit(); }
 });
 

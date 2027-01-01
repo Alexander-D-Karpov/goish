@@ -16,7 +16,10 @@ var prompts = template.Must(template.ParseFS(files, "prompts/*.md"))
 // instructions joins the parts of a prompt and adds the rules of project owners.
 func instructions(b *box, parts ...string) string {
 	var out strings.Builder
-	data := struct{ Code string }{strings.Join(b.withCode(), ", ")}
+	data := struct {
+		Code string
+		Web  bool
+	}{strings.Join(b.withCode(), ", "), b.t != nil && b.t.Search != nil}
 	for _, p := range parts {
 		if err := prompts.ExecuteTemplate(&out, p+".md", data); err != nil {
 			panic(err)

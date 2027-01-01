@@ -26,15 +26,16 @@ type Runner interface {
 }
 
 type Triager struct {
-	svc   *service.Service
-	run   Runner
-	src   *source.Library
-	log   *slog.Logger
-	pause time.Duration
+	Search func(context.Context, string) ([]codex.SearchHit, error)
+	svc    *service.Service
+	run    Runner
+	src    *source.Library
+	log    *slog.Logger
+	pause  time.Duration
 }
 
 func New(svc *service.Service, run Runner, src *source.Library, log *slog.Logger) *Triager {
-	return &Triager{svc, run, src, log, 5 * time.Second}
+	return &Triager{svc: svc, run: run, src: src, log: log, pause: 5 * time.Second}
 }
 
 type report struct {
@@ -259,6 +260,9 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 	b, history := t.open(w.Actor, w.Places), []line{}
 	for _, m := range w.History {
 		history = append(history, line{m.Role, m.Text, m.Actions})
+		if m.Role == "user" {
+			b.hidden = append(b.hidden, m.Text)
+		}
 	}
 	memory, err := b.recall(ctx, w.Places, w.Last, firstMemory)
 	if err != nil {
@@ -270,6 +274,9 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 	}
 	data := map[string]any{"today": now(w.User.Tz), "projects": describe(w.Places), "memory": memory, "issues": similar, "messages": history}
 	system := instructions(b, "base", "tools", "memory", "tasks", "chat", "learn")
+	if w.Planning {
+		system = instructions(b, "base", "tools", "memory", "tasks", "idea")
+	}
 	err = t.think(ctx, task{run, b, w.Settings, system, data, api.Chat, func(raw json.RawMessage) error {
 		reply = service.ChatReply{}
 		if err := json.Unmarshal(raw, &reply); err != nil {
@@ -277,6 +284,30 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 		}
 		if len(reply.Actions) > 20 {
 			return errors.New("too many actions")
+		}
+		if w.Planning {
+			for n := range reply.Actions {
+				act := &reply.Actions[n]
+				project, err := b.place(act.Project)
+				if err != nil {
+					return errors.New("use a project key from the given projects")
+				}
+				act.Project = project.Key
+				act.Careful = project.Public
+				act.Issue, act.Target = "", ""
+				if act.Kind == "create_tree" {
+					if len(act.Tree) < 2 || act.Tree[0].Type != "epic" {
+						return errors.New("a tree starts with an epic and contains child tasks")
+					}
+					for n, node := range act.Tree {
+						if node.Existing != "" || node.Title == "" || (n > 0 && node.Parent == "") {
+							return errors.New("only new children with titles and parent refs are allowed")
+						}
+					}
+				} else if act.Kind != "create_issue" || !domain.In(domain.WorkTypes, act.Type) || act.Title == "" || act.Body == "" || act.Estimate == nil || act.Priority == "none" || act.Priority == "" {
+					return errors.New("use only create_issue with a work type, title, body, priority and estimate or create_tree with an epic and children")
+				}
+			}
 		}
 		if strings.TrimSpace(reply.Reply) == "" {
 			return errors.New("the reply is empty")
@@ -287,7 +318,9 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 		act := &reply.Actions[n]
 		act.State, act.Result, act.Error = "", "", ""
 		act.Decisions = b.used(act.Decisions)
-		act.Careful = b.careful(*act)
+		if !w.Planning {
+			act.Careful = b.careful(*act)
+		}
 	}
 	reply.Memory = b.lessons(reply.Memory)
 	return reply, err

@@ -78,7 +78,7 @@ document.addEventListener("submit", async event => {
     }
     return;
   }
-  if (form.dataset.do === undefined) return;
+  if (form.dataset.do === undefined || by?.hasAttribute("formaction")) return;
   event.preventDefault();
   if (form.dataset.confirm && !await sure(form.dataset.confirm)) return;
   clean(form);
@@ -173,6 +173,14 @@ function collectTree(form) {
 
 document.addEventListener("change", event => {
   const input = event.target, form = input.form;
+  if (form?.hasAttribute("data-convert") && input.name === "project") {
+    const label = form.querySelector("[data-public-warning]");
+    const checkbox = label.querySelector("input");
+    const isPublic = input.selectedOptions[0]?.dataset.visibility === "public";
+    label.hidden = !isPublic;
+    checkbox.required = isPublic;
+    checkbox.checked = false;
+  }
   if (form?.dataset.auto !== undefined) return form.requestSubmit();
   if (input.dataset.files !== undefined) {
     const list = form.querySelector("[data-chosen]");

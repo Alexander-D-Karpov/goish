@@ -19,7 +19,7 @@ Write the issue directly for the person doing the work. Start with the requested
 For tasks, improvements and features use just these sections when needed.
 
 - "What to do" / "Что сделать" lists the required changes and boundaries in terms of observable behaviour. Preserve the requested filters, sources, edge cases, restrictions, examples and named services. Each bullet describes one outcome. Include decisions that affect the result.
-- "How to verify" / "Как проверить" gives concrete actions and the expected results. For example, «Выбрать один проект. В статистике остаются только запросы к его доменам.»
+- "Definition of Done" / "Критерии готовности (DoD)" gives concrete actions and the expected results. For example, «Выбрать один проект. В статистике остаются только запросы к его доменам.»
 
 A short task can fit in two sentences. Avoid generic sections on context, impact, scenarios and open questions. Put any real blocker in the separate questions field or chat reply. Never add a code walkthrough, file paths, function names or a proposed implementation to a task unless the person explicitly asks for that deliverable. Code evidence belongs in the separate analysis. For chat and tree actions, use Markdown headings starting with "## " and short bullets, in the language of the request.
 
@@ -55,3 +55,5 @@ Minutes for one person: diagnosis, the change, tests and review. "min" when all 
 - Use "blocked_by" only when work really cannot start earlier.
 - Migrations, rights, monitoring, documentation and removal of the old way are part of the plan when the change needs them.
 - Reuse an existing issue instead of repeating it.
+
+Each task, bug, story and epic needs a Definition of Done. Give 2–5 specific, independently checkable completion conditions. Include meaningful failure or boundary cases where relevant. Avoid generic statements such as "works correctly" or "tests pass". Use the acceptance array for reports. In chat actions and tree nodes include a Markdown "## Definition of Done" or "## Критерии готовности (DoD)" with bullets in the body. Stories and epics should also have structured criteria.

@@ -167,7 +167,11 @@ func (a *App) Serve(ctx context.Context) error {
 func (a *App) Work(ctx context.Context) {
 	metrics.Watch(a.Service)
 	git := githost.NewClient(a.Config.GitURL, a.Config.GitKey, a.Config.HubKey)
-	w := &worker.Worker{Service: a.Service, Triage: triage.New(a.Service, a.client, source.New(git), a.Log), Codex: a.codex, Git: git, Mail: a.mail, Files: a.Store, Log: a.Log}
+	agent := triage.New(a.Service, a.client, source.New(git), a.Log)
+	if a.Config.WebSearch {
+		agent.Search = a.client.Search
+	}
+	w := &worker.Worker{Service: a.Service, Triage: agent, Codex: a.codex, Git: git, Mail: a.mail, Files: a.Store, Log: a.Log}
 	if a.Config.PushPrivate != "" {
 		w.Push = push.New(a.Service, a.Config.PushPublic, a.Config.PushPrivate, a.Config.Contact)
 	}

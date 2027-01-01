@@ -142,7 +142,7 @@ insert into chat_messages (thread_id, role, text, state) values ($1, $2, $3, $4)
 select * from chat_messages where thread_id = $1 order by created_at, role desc limit 200;
 
 -- name: GetMessage :one
-select sqlc.embed(m), t.user_id from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1;
+select sqlc.embed(m), t.user_id,t.idea_version from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1;
 
 -- name: LockMessage :one
 select * from chat_messages where id = $1 for update;
@@ -161,3 +161,18 @@ select * from plans where issue_id = $1;
 
 -- name: FinishPlan :exec
 update plans set state = $2, error = $3, result = $4 where issue_id = $1;
+
+-- name: PlanForIdea :one
+select * from chat_threads where idea_id=$1 and idea_version=$2 and user_id=$3;
+
+-- name: AddIdeaPlan :one
+insert into chat_threads (user_id,title,idea_id,idea_version) values ($1,$2,$3,$4) returning *;
+
+-- name: LockThread :one
+select * from chat_threads where id=$1 and user_id=$2 for update;
+
+-- name: LatestReply :one
+select id from chat_messages where thread_id=$1 and role='codex' order by created_at desc limit 1;
+
+-- name: LastIdeaThread :one
+select id from chat_threads where idea_id=$1 and user_id=$2 order by idea_version desc limit 1;

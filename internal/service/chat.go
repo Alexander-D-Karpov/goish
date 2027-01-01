@@ -33,10 +33,11 @@ type ChatAction struct {
 	Tree      []TreeNode       `json:"tree"`
 	Decisions []string         `json:"decisions"`
 
-	Careful bool   `json:"careful,omitempty"`
-	State   string `json:"state,omitempty"`
-	Result  string `json:"result,omitempty"`
-	Error   string `json:"error,omitempty"`
+	Children []string `json:"children,omitempty"`
+	Careful  bool     `json:"careful,omitempty"`
+	State    string   `json:"state,omitempty"`
+	Result   string   `json:"result,omitempty"`
+	Error    string   `json:"error,omitempty"`
 }
 
 type ChatReply struct {
@@ -145,8 +146,16 @@ func (s *Service) Say(ctx context.Context, a *Actor, in ChatInput) (ChatSent, er
 		}
 		var t db.ChatThread
 		if in.Thread != nil {
-			if t, err = tx.GetThread(ctx, *in.Thread, a.User.ID); err != nil {
+			if t, err = tx.LockThread(ctx, *in.Thread, a.User.ID); err != nil {
 				return ChatSent{}, err
+			}
+			if t.IdeaVersion > 0 {
+				if t.IdeaID == nil {
+					return ChatSent{}, domain.ErrNotFound
+				}
+				if _, err = tx.lockIdea(ctx, *t.IdeaID, t.IdeaVersion); err != nil {
+					return ChatSent{}, err
+				}
 			}
 			old, err := tx.ListMessages(ctx, t.ID)
 			if err != nil {
@@ -158,18 +167,22 @@ func (s *Service) Say(ctx context.Context, a *Actor, in ChatInput) (ChatSent, er
 		} else if t, err = tx.AddThread(ctx, a.User.ID, domain.Shorten(text, 80)); err != nil {
 			return ChatSent{}, err
 		}
-		if _, err := tx.AddMessage(ctx, t.ID, "user", text, "done"); err != nil {
-			return ChatSent{}, err
-		}
-		m, err := tx.AddMessage(ctx, t.ID, "codex", "", "waiting")
-		if err != nil {
-			return ChatSent{}, err
-		}
-		if err := tx.TouchThread(ctx, t.ID); err != nil {
-			return ChatSent{}, err
-		}
-		return ChatSent{t.ID, m.ID}, tx.enqueue(ctx, JobChat, m.ID.String(), map[string]any{"message": m.ID}, 2)
+		return tx.queueChat(ctx, t.ID, text)
 	})
+}
+
+func (tx *Tx) queueChat(ctx context.Context, thread uuid.UUID, text string) (ChatSent, error) {
+	if _, err := tx.AddMessage(ctx, thread, "user", text, "done"); err != nil {
+		return ChatSent{}, err
+	}
+	m, err := tx.AddMessage(ctx, thread, "codex", "", "waiting")
+	if err != nil {
+		return ChatSent{}, err
+	}
+	if err := tx.TouchThread(ctx, thread); err != nil {
+		return ChatSent{}, err
+	}
+	return ChatSent{thread, m.ID}, tx.enqueue(ctx, JobChat, m.ID.String(), map[string]any{"message": m.ID}, 2)
 }
 
 func (s *Service) DeleteThread(ctx context.Context, a *Actor, id uuid.UUID) error {
@@ -195,6 +208,7 @@ func (s *Service) Message(ctx context.Context, a *Actor, id uuid.UUID) (ChatMess
 }
 
 type ChatTask struct {
+	Planning bool
 	Message  db.ChatMessage
 	User     db.User
 	History  []ChatMessage
@@ -214,6 +228,7 @@ func (s *Service) StartChat(ctx context.Context, id uuid.UUID) (ChatTask, error)
 		return t, translate(err)
 	}
 	t.Message = m.ChatMessage
+	t.Planning = m.IdeaVersion > 0
 	if t.User, err = s.q.GetUser(ctx, m.UserID); err != nil {
 		return t, translate(err)
 	}
@@ -250,6 +265,9 @@ func chatActor(u db.User) *Actor {
 
 // FinishChat stores the answer and creates flat issues at once when the administrator allowed it.
 func (s *Service) FinishChat(ctx context.Context, t ChatTask, reply ChatReply, in, out int32) error {
+	if t.Planning {
+		reply.Memory = nil
+	}
 	learned, err := s.learnFromChat(ctx, t, reply.Memory)
 	if err != nil {
 		return err
@@ -257,7 +275,7 @@ func (s *Service) FinishChat(ctx context.Context, t ChatTask, reply ChatReply, i
 	for n := range reply.Actions {
 		act := &reply.Actions[n]
 		act.State = "offered"
-		if t.Settings.ChatDirect && act.Kind == "create_issue" && !act.Careful {
+		if !t.Planning && t.Settings.ChatDirect && act.Kind == "create_issue" && !act.Careful {
 			s.runAction(ctx, t.User, act)
 		}
 	}
@@ -420,6 +438,10 @@ func (s *Service) labelIDs(ctx context.Context, a *Actor, key string, names []st
 func (s *Service) ChatDecision(ctx context.Context, a *Actor, id uuid.UUID, index int, decision string) (ChatMessage, error) {
 	if err := s.mayChat(a); err != nil {
 		return ChatMessage{}, err
+	}
+	row, err := s.q.GetMessage(ctx, id)
+	if err != nil || row.UserID != a.User.ID || row.IdeaVersion > 0 {
+		return ChatMessage{}, domain.ErrNotFound
 	}
 	m, err := s.Message(ctx, a, id)
 	if err != nil {

@@ -401,7 +401,7 @@ func TestPromptsAreComplete(t *testing.T) {
 	if !strings.Contains(text, "Name the module first.") || !strings.Contains(text, "No repository is open") || strings.Contains(text, "{{") {
 		t.Fatal(text)
 	}
-	for _, name := range []string{"triage", "note", "plan", "lessons"} {
+	for _, name := range []string{"triage", "note", "plan", "lessons", "idea"} {
 		if len(instructions(b, name)) < 400 {
 			t.Error(name)
 		}

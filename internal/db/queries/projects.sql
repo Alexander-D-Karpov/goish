@@ -174,4 +174,4 @@ on conflict(project_id) do update set png=excluded.png;
 delete from project_logos where project_id=$1;
 
 -- name: MarkProjectLogo :one
-update projects set has_logo=$2, version=version+1 where id=$1 returning *;
+update projects set has_logo=$2, logo_credit='', version=version+1 where id=$1 returning *;

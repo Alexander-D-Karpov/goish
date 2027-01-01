@@ -155,9 +155,9 @@ func cyrillic(s string) bool {
 
 // Markdown keeps implementation evidence in the analysis and describes the work on the card.
 func (d *Draft) Markdown() string {
-	names := []string{"Context and impact", "Steps to reproduce", "Scenario", "What happens", "What is expected", "Done when", "Open questions"}
+	names := []string{"Context and impact", "Steps to reproduce", "Scenario", "What happens", "What is expected", "Definition of Done", "Open questions"}
 	if cyrillic(d.Title + d.Summary) {
-		names = []string{"Контекст и влияние", "Как воспроизвести", "Сценарий использования", "Что происходит", "Что ожидается", "Критерии готовности", "Открытые вопросы"}
+		names = []string{"Контекст и влияние", "Как воспроизвести", "Сценарий использования", "Что происходит", "Что ожидается", "Критерии готовности (DoD)", "Открытые вопросы"}
 	}
 	var b strings.Builder
 	b.WriteString(d.Summary)
@@ -178,12 +178,12 @@ func (d *Draft) Markdown() string {
 		return strings.TrimRight(l.String(), "\n")
 	}
 	if d.Type != TypeBug {
-		work, checks := "What to do", "How to verify"
+		work := "What to do"
 		if cyrillic(d.Title + d.Summary) {
-			work, checks = "Что сделать", "Как проверить"
+			work = "Что сделать"
 		}
 		section(work, list("-", d.Steps))
-		section(checks, list("-", d.Acceptance))
+		section(names[5], list("-", d.Acceptance))
 		// The analysis keeps any questions for the author separately.
 		return b.String()
 	}

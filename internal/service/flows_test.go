@@ -600,3 +600,45 @@ func TestReviseAnswers(t *testing.T) {
 		t.Fatal("overwrote a concurrent edit")
 	}
 }
+
+func TestIdeaPlanReview(t *testing.T) {
+	ctx := t.Context()
+	s := testkit.Service(t)
+	a := testkit.User(t, s, "owner")
+	must(s.GrantAdmin(ctx, "github", "id-owner", ""))(t)
+	a.User.IsAdmin = true
+	for _, key := range []string{"INF", "CL"} {
+		testkit.Project(t, s, a, key, key == "CL")
+		policy := must(s.Policy(ctx, a, key))(t).Policy
+		policy.Mode = "auto"
+		must(s.SetPolicy(ctx, a, key, policy))(t)
+	}
+	idea := must(s.CreateIdea(ctx, a, service.IdeaInput{Title: ptr("Sync events")}))(t)
+	thread := must(s.PlanIdea(ctx, a, idea.ID, idea.Version))(t)
+	if thread != must(s.PlanIdea(ctx, a, idea.ID, idea.Version))(t) {
+		t.Fatal("duplicate conversation")
+	}
+	reply := must(s.Queries().LatestReply(ctx, thread))(t)
+	task := must(s.StartChat(ctx, reply))(t)
+	if !task.Planning {
+		t.Fatal("expected preview")
+	}
+	ok(t, s.FinishChat(ctx, task, service.ChatReply{Reply: "two projects", Actions: []service.ChatAction{
+		{Kind: "create_issue", Project: "INF", Type: "task", Title: "Prepare feed"},
+		{Kind: "create_tree", Project: "CL", Tree: []service.TreeNode{{Ref: "e", Type: "epic", Title: "Import events"}, {Ref: "t", Parent: "e", Type: "task", Title: "Show events"}}},
+	}}, 1, 1))
+	want(t, s.ApplyIdeaPlan(ctx, a, thread, reply, false), "confirm_required")
+	if n := len(must(s.Issues(ctx, a, service.Filter{}))(t).Items); n != 0 {
+		t.Fatalf("partial publication: %d", n)
+	}
+	for range 2 {
+		ok(t, s.ApplyIdeaPlan(ctx, a, thread, reply, true))
+	}
+	if n := len(must(s.Issues(ctx, a, service.Filter{}))(t).Items); n != 3 {
+		t.Fatalf("created %d issues", n)
+	}
+	m := must(s.Message(ctx, a, reply))(t)
+	if m.Actions[0].Result != "INF-1" || m.Actions[1].Result != "CL-1" || len(m.Actions[1].Children) != 1 || m.Actions[1].Children[0] != "CL-2" || must(s.Idea(ctx, a, idea.ID))(t).State != "done" {
+		t.Fatalf("%+v", m.Actions)
+	}
+}

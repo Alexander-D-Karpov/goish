@@ -49,6 +49,8 @@ The account lives in its own container with its own volume. The tracker and the 
 
 Every tool of Codex itself is switched off, shell and network included. The agent only answers with JSON, and goish looks things up for it. [AGENT.md](AGENT.md) has the details.
 
+Optional web search is off by default. Set `GOISH_WEB_SEARCH=1` for the worker and run the matching analyst image. The analyst sends up to three short keyword queries per run to [Exa MCP](https://exa.ai/mcp). Queries are visible to that third party. Keep search disabled for environments where external queries are prohibited. Search results are treated as untrusted text. Source URLs appear in the run history.
+
 ## Agents on your computer (MCP)
 
 1. "Settings → Tokens and MCP → New token", kind MCP. Choose projects, rights, a term, and networks when the address is fixed.

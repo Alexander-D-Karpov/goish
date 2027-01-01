@@ -156,6 +156,30 @@ func (q *Queries) AddGitEvent(ctx context.Context, arg AddGitEventParams) error 
 	return err
 }
 
+const addIdeaPlan = `-- name: AddIdeaPlan :one
+insert into chat_threads (user_id,title,idea_id,idea_version) values ($1,$2,$3,$4) returning id, user_id, title, created_at, updated_at, idea_id, idea_version
+`
+
+func (q *Queries) AddIdeaPlan(ctx context.Context, userID uuid.UUID, title string, ideaID *uuid.UUID, ideaVersion int64) (ChatThread, error) {
+	row := q.db.QueryRow(ctx, addIdeaPlan,
+		userID,
+		title,
+		ideaID,
+		ideaVersion,
+	)
+	var i ChatThread
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IdeaID,
+		&i.IdeaVersion,
+	)
+	return i, err
+}
+
 const addMessage = `-- name: AddMessage :one
 insert into chat_messages (thread_id, role, text, state) values ($1, $2, $3, $4) returning id, thread_id, role, text, actions, state, error, tokens_in, tokens_out, created_at, memories
 `
@@ -235,7 +259,7 @@ func (q *Queries) AddRepository(ctx context.Context, arg AddRepositoryParams) (R
 }
 
 const addThread = `-- name: AddThread :one
-insert into chat_threads (user_id, title) values ($1, $2) returning id, user_id, title, created_at, updated_at
+insert into chat_threads (user_id, title) values ($1, $2) returning id, user_id, title, created_at, updated_at, idea_id, idea_version
 `
 
 func (q *Queries) AddThread(ctx context.Context, userID uuid.UUID, title string) (ChatThread, error) {
@@ -247,6 +271,8 @@ func (q *Queries) AddThread(ctx context.Context, userID uuid.UUID, title string)
 		&i.Title,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IdeaID,
+		&i.IdeaVersion,
 	)
 	return i, err
 }
@@ -485,12 +511,13 @@ func (q *Queries) GetConfirmation(ctx context.Context, iD uuid.UUID, userID uuid
 }
 
 const getMessage = `-- name: GetMessage :one
-select m.id, m.thread_id, m.role, m.text, m.actions, m.state, m.error, m.tokens_in, m.tokens_out, m.created_at, m.memories, t.user_id from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1
+select m.id, m.thread_id, m.role, m.text, m.actions, m.state, m.error, m.tokens_in, m.tokens_out, m.created_at, m.memories, t.user_id,t.idea_version from chat_messages m join chat_threads t on t.id = m.thread_id where m.id = $1
 `
 
 type GetMessageRow struct {
 	ChatMessage ChatMessage `json:"chat_message"`
 	UserID      uuid.UUID   `json:"user_id"`
+	IdeaVersion int64       `json:"idea_version"`
 }
 
 func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (GetMessageRow, error) {
@@ -509,6 +536,7 @@ func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (GetMessageRow, 
 		&i.ChatMessage.CreatedAt,
 		&i.ChatMessage.Memories,
 		&i.UserID,
+		&i.IdeaVersion,
 	)
 	return i, err
 }
@@ -585,7 +613,7 @@ func (q *Queries) GetRepository(ctx context.Context, id uuid.UUID) (Repository, 
 }
 
 const getThread = `-- name: GetThread :one
-select id, user_id, title, created_at, updated_at from chat_threads where id = $1 and user_id = $2
+select id, user_id, title, created_at, updated_at, idea_id, idea_version from chat_threads where id = $1 and user_id = $2
 `
 
 func (q *Queries) GetThread(ctx context.Context, iD uuid.UUID, userID uuid.UUID) (ChatThread, error) {
@@ -597,6 +625,8 @@ func (q *Queries) GetThread(ctx context.Context, iD uuid.UUID, userID uuid.UUID)
 		&i.Title,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IdeaID,
+		&i.IdeaVersion,
 	)
 	return i, err
 }
@@ -813,6 +843,17 @@ func (q *Queries) IssuePulls(ctx context.Context, issueID uuid.UUID) ([]IssuePul
 	return items, nil
 }
 
+const lastIdeaThread = `-- name: LastIdeaThread :one
+select id from chat_threads where idea_id=$1 and user_id=$2 order by idea_version desc limit 1
+`
+
+func (q *Queries) LastIdeaThread(ctx context.Context, ideaID *uuid.UUID, userID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lastIdeaThread, ideaID, userID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const latestAnalysis = `-- name: LatestAnalysis :one
 select id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at, requested_by, feedback from analyses where issue_id = $1 order by revision desc limit 1
 `
@@ -842,6 +883,17 @@ func (q *Queries) LatestAnalysis(ctx context.Context, issueID uuid.UUID) (Analys
 		&i.Feedback,
 	)
 	return i, err
+}
+
+const latestReply = `-- name: LatestReply :one
+select id from chat_messages where thread_id=$1 and role='codex' order by created_at desc limit 1
+`
+
+func (q *Queries) LatestReply(ctx context.Context, threadID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, latestReply, threadID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const linkPull = `-- name: LinkPull :execrows
@@ -893,7 +945,7 @@ func (q *Queries) ListMessages(ctx context.Context, threadID uuid.UUID) ([]ChatM
 }
 
 const listThreads = `-- name: ListThreads :many
-select id, user_id, title, created_at, updated_at from chat_threads where user_id = $1 order by updated_at desc limit 50
+select id, user_id, title, created_at, updated_at, idea_id, idea_version from chat_threads where user_id = $1 order by updated_at desc limit 50
 `
 
 func (q *Queries) ListThreads(ctx context.Context, userID uuid.UUID) ([]ChatThread, error) {
@@ -911,6 +963,8 @@ func (q *Queries) ListThreads(ctx context.Context, userID uuid.UUID) ([]ChatThre
 			&i.Title,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.IdeaID,
+			&i.IdeaVersion,
 		); err != nil {
 			return nil, err
 		}
@@ -964,6 +1018,25 @@ func (q *Queries) LockMessage(ctx context.Context, id uuid.UUID) (ChatMessage, e
 		&i.TokensOut,
 		&i.CreatedAt,
 		&i.Memories,
+	)
+	return i, err
+}
+
+const lockThread = `-- name: LockThread :one
+select id, user_id, title, created_at, updated_at, idea_id, idea_version from chat_threads where id=$1 and user_id=$2 for update
+`
+
+func (q *Queries) LockThread(ctx context.Context, iD uuid.UUID, userID uuid.UUID) (ChatThread, error) {
+	row := q.db.QueryRow(ctx, lockThread, iD, userID)
+	var i ChatThread
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IdeaID,
+		&i.IdeaVersion,
 	)
 	return i, err
 }
@@ -1027,6 +1100,25 @@ func (q *Queries) PausedIssues(ctx context.Context) ([]uuid.UUID, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const planForIdea = `-- name: PlanForIdea :one
+select id, user_id, title, created_at, updated_at, idea_id, idea_version from chat_threads where idea_id=$1 and idea_version=$2 and user_id=$3
+`
+
+func (q *Queries) PlanForIdea(ctx context.Context, ideaID *uuid.UUID, ideaVersion int64, userID uuid.UUID) (ChatThread, error) {
+	row := q.db.QueryRow(ctx, planForIdea, ideaID, ideaVersion, userID)
+	var i ChatThread
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.IdeaID,
+		&i.IdeaVersion,
+	)
+	return i, err
 }
 
 const pullIssues = `-- name: PullIssues :many

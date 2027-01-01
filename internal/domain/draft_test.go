@@ -14,7 +14,7 @@ func TestWorkDraftDescribesDeliverables(t *testing.T) {
 			Impact:     "Команда", Scenario: "Сценарий", Expected: "Повтор",
 			Questions: []string{"Как назвать функцию?"}, Evidence: []Evidence{{Path: "internal/main.go"}},
 		}
-		want := "Показать трафик по проектам.\n\n## Что сделать\n\n- Добавить выбор периода.\n- Разделить источники.\n\n## Как проверить\n\n- При выборе проекта видны только его запросы."
+		want := "Показать трафик по проектам.\n\n## Что сделать\n\n- Добавить выбор периода.\n- Разделить источники.\n\n## Критерии готовности (DoD)\n\n- При выборе проекта видны только его запросы."
 		if got := d.Markdown(); got != want {
 			t.Errorf("%s: %q", typ, got)
 		}

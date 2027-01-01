@@ -141,6 +141,7 @@ type ChatAction struct {
 	Body      string     `json:"body"`
 	Careful   *bool      `json:"careful,omitempty"`
 	Checklist []string   `json:"checklist"`
+	Children  []string   `json:"children,omitempty"`
 	Decisions []string   `json:"decisions"`
 	DueOn     string     `json:"due_on"`
 	Error     *string    `json:"error,omitempty"`
@@ -1005,6 +1006,7 @@ type ProjectView struct {
 	ID              string     `json:"id"`
 	Key             string     `json:"key"`
 	LastChangeAt    *time.Time `json:"last_change_at,omitempty"`
+	LogoCredit      *string    `json:"logo_credit,omitempty"`
 	Name            string     `json:"name"`
 	OnTriage        *int64     `json:"on_triage,omitempty"`
 	OpenIssues      int64      `json:"open_issues"`

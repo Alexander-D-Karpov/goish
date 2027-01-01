@@ -45,14 +45,15 @@ type Config struct {
 	Dev             bool
 	Proxies         []netip.Prefix
 
-	GitHub  Provider
-	Gitea   Provider
-	OIDC    Provider
-	GitURL  string
-	GitKey  string
-	HubKey  string
-	Analyst string
-	Shared  string
+	GitHub    Provider
+	Gitea     Provider
+	OIDC      Provider
+	GitURL    string
+	GitKey    string
+	HubKey    string
+	WebSearch bool
+	Analyst   string
+	Shared    string
 
 	PushPublic  string
 	PushPrivate string
@@ -118,7 +119,8 @@ func Load() (Config, error) {
 		Listen:          r.str("GOISH_LISTEN", ":8080"), MetricsListen: r.str("GOISH_METRICS_LISTEN", ":9090"), BaseURL: strings.TrimRight(r.str("GOISH_URL", "http://localhost:8080"), "/"),
 		DatabaseURL: r.str("GOISH_DATABASE_URL", ""), DatabaseConns: r.num("GOISH_DATABASE_CONNS", 20), DataDir: r.str("GOISH_DATA", "data"), SecretKey: []byte(r.str("GOISH_SECRET_KEY", "")), Dev: r.str("GOISH_DEV", "") == "1",
 		GitURL: strings.TrimRight(r.str("GOISH_GITEA_URL", "https://git.akarpov.ru"), "/"), GitKey: r.str("GOISH_GITEA_TOKEN", ""), HubKey: r.str("GOISH_GITHUB_TOKEN", ""),
-		Analyst: strings.TrimRight(r.str("GOISH_ANALYST_URL", ""), "/"), Shared: r.str("GOISH_ANALYST_SECRET", ""),
+		WebSearch: r.str("GOISH_WEB_SEARCH", "0") == "1",
+		Analyst:   strings.TrimRight(r.str("GOISH_ANALYST_URL", ""), "/"), Shared: r.str("GOISH_ANALYST_SECRET", ""),
 		PushPublic: r.str("GOISH_PUSH_PUBLIC", ""), PushPrivate: r.str("GOISH_PUSH_PRIVATE", ""), Contact: r.str("GOISH_CONTACT", ""),
 		ReportLimit: r.num("GOISH_REPORT_LIMIT", 5), CommentLimit: r.num("GOISH_COMMENT_LIMIT", 30), RequestLimit: r.num("GOISH_REQUEST_LIMIT", 300), StorageLimit: int64(r.num("GOISH_STORAGE_MB", 1024)) << 20,
 		Drain: time.Duration(r.num("GOISH_DRAIN_SECONDS", 20)) * time.Second,

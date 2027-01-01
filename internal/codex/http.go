@@ -64,6 +64,21 @@ func (a *Analyst) Handler(secret string) http.Handler {
 		defer cancel()
 		reply(w, struct{}{}, a.Logout(ctx))
 	})
+	mux.HandleFunc("POST /search", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Query string `json:"query"`
+		}
+		if json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&in) != nil {
+			reply(w, nil, &Problem{Code: Failed, Text: "The request cannot be read"})
+			return
+		}
+		hits, err := webSearch(r.Context(), in.Query)
+		if err != nil {
+			reply(w, nil, &Problem{Code: Failed, Text: "Web search unavailable"})
+			return
+		}
+		reply(w, hits, nil)
+	})
 	mux.HandleFunc("POST /run", func(w http.ResponseWriter, r *http.Request) {
 		var in Request
 		if json.NewDecoder(io.LimitReader(r.Body, maxRequest)).Decode(&in) != nil {

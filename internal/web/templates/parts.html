@@ -95,3 +95,4 @@
 {{define "secret-box"}}<template id="secret-box"><div class="notice ok" style="flex-wrap: wrap">{{template "i" "check"}}<div class="grow stack" style="gap: 8px; min-width: 0"><span data-say></span><div class="code" data-secret style="color: var(--ink)"></div></div><button class="btn" type="button" data-copy-secret>{{template "i" "copy"}}{{t "Copy"}}</button></div></template>{{end}}
 
 {{define "logo"}}<img class="project-logo" src="/logo/{{.Key}}?v={{.Version}}" alt="" width="32" height="32">{{end}}
+{{define "project-mark"}}{{if .HasLogo}}{{template "logo" .}}{{else}}<span class="pk" aria-hidden="true"></span>{{end}}{{end}}

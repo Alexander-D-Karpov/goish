@@ -142,11 +142,13 @@ type ChatMessage struct {
 }
 
 type ChatThread struct {
-	ID        uuid.UUID `json:"id"`
-	UserID    uuid.UUID `json:"user_id"`
-	Title     string    `json:"title"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID          uuid.UUID  `json:"id"`
+	UserID      uuid.UUID  `json:"user_id"`
+	Title       string     `json:"title"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	IdeaID      *uuid.UUID `json:"idea_id"`
+	IdeaVersion int64      `json:"idea_version"`
 }
 
 type ChecklistItem struct {
@@ -655,6 +657,7 @@ type Project struct {
 	ArchivedAt       *time.Time `json:"archived_at"`
 	CreatedAt        time.Time  `json:"created_at"`
 	HasLogo          bool       `json:"has_logo"`
+	LogoCredit       string     `json:"logo_credit"`
 }
 
 type ProjectBan struct {

@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"go.akarpov.ru/goish/internal/codex"
 	"go.akarpov.ru/goish/internal/domain"
 	"go.akarpov.ru/goish/internal/githost"
 	"go.akarpov.ru/goish/internal/service"
@@ -30,16 +31,17 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 // box holds what one run may see; every request goes through the rights of its actor.
 type box struct {
-	t      *Triager
-	actor  *service.Actor
-	places []service.AgentPlace
-	code   map[string]*source.Code
-	seen   []source.Fragment
-	memory map[string]uuid.UUID
-	names  map[uuid.UUID]string
-	issues map[string]bool
-	closed map[string]bool
-	hidden []string
+	searches int
+	t        *Triager
+	actor    *service.Actor
+	places   []service.AgentPlace
+	code     map[string]*source.Code
+	seen     []source.Fragment
+	memory   map[string]uuid.UUID
+	names    map[uuid.UUID]string
+	issues   map[string]bool
+	closed   map[string]bool
+	hidden   []string
 }
 
 func (t *Triager) open(a *service.Actor, places []service.AgentPlace) *box {
@@ -58,6 +60,9 @@ func (b *box) withCode() []string {
 
 func (b *box) tools() []string {
 	out := []string{"recall", "find_issues", "read_issue"}
+	if b.t.Search != nil {
+		out = append(out, "web_search")
+	}
 	if len(b.withCode()) > 0 {
 		out = append(out, "list_files", "search_code", "read_file", "commits", "read_commit")
 	}
@@ -111,6 +116,9 @@ func (l look) target() string {
 // look answers one request and shows it to people; a failure is an answer too.
 func (b *box) look(ctx context.Context, run *service.Run, l look) finding {
 	out := finding{Look: l}
+	if l.Tool == "web_search" {
+		return b.search(ctx, run, l)
+	}
 	p, err := b.place(l.Project)
 	private := err == nil && p.Repository != nil && p.Repository.Private && slices.Contains([]string{"list_files", "search_code", "read_file", "commits", "read_commit"}, l.Tool)
 	target := l.target()
@@ -361,4 +369,50 @@ func (b *box) repeats(text string) bool {
 		}
 	}
 	return false
+}
+
+func (b *box) privateQuery(q string) bool {
+	if b.repeats(q) {
+		return true
+	}
+	terms := " " + strings.ToLower(q) + " "
+	for _, p := range b.places {
+		if p.Public {
+			continue
+		}
+		for _, name := range []string{p.Name, p.Key} {
+			if name != "" && strings.Contains(terms, " "+strings.ToLower(name)+" ") {
+				return true
+			}
+		}
+	}
+	return false
+}
+func (b *box) search(ctx context.Context, run *service.Run, l look) finding {
+	f := finding{Look: l}
+	q := strings.Join(strings.Fields(l.Query), " ")
+	if b.t.Search == nil || b.searches >= 3 || !codex.SearchQuery(l.Query) || b.privateQuery(q) {
+		f.Error = "Use only short public technical keywords. Maximum three searches."
+		return f
+	}
+	b.searches++
+	step, err := run.Step(ctx, "web_search", q, false)
+	if err != nil {
+		f.Error = "search unavailable"
+		return f
+	}
+	hits, err := b.t.Search(ctx, q)
+	var urls []string
+	for _, hit := range hits {
+		urls = append(urls, hit.URL)
+	}
+	if err != nil || len(hits) == 0 {
+		f.Error = "Search unavailable. Do not claim verification."
+	} else {
+		f.Result = hits
+	}
+	if err := step.End(ctx, strings.Join(urls, "\n"), len(hits), f.Error == ""); err != nil {
+		b.t.log.WarnContext(ctx, "search step is not saved", "error", err)
+	}
+	return f
 }

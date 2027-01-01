@@ -68,5 +68,6 @@
   "tool read_file": "Reads a file",
   "tool read_issue": "Reads an issue",
   "tool recall": "Recalls",
-  "tool search_code": "Searches the code"
+  "tool search_code": "Searches the code",
+  "tool web_search": "Searches the web"
 }

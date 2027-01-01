@@ -165,7 +165,7 @@ func (q *Queries) CreateLabel(ctx context.Context, projectID uuid.UUID, name str
 }
 
 const createProject = `-- name: CreateProject :one
-insert into projects (key, name, description, hue, visibility, public_reports, public_comments, tz, owner_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+insert into projects (key, name, description, hue, visibility, public_reports, public_comments, tz, owner_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 type CreateProjectParams struct {
@@ -214,6 +214,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
@@ -361,7 +362,7 @@ func (q *Queries) GetInvitation(ctx context.Context, id uuid.UUID) (Invitation, 
 }
 
 const getProject = `-- name: GetProject :one
-select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo from projects where id = $1
+select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit from projects where id = $1
 `
 
 func (q *Queries) GetProject(ctx context.Context, id uuid.UUID) (Project, error) {
@@ -388,12 +389,13 @@ func (q *Queries) GetProject(ctx context.Context, id uuid.UUID) (Project, error)
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
 
 const getProjectByKey = `-- name: GetProjectByKey :one
-select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo from projects where key = $1
+select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit from projects where key = $1
 `
 
 func (q *Queries) GetProjectByKey(ctx context.Context, key string) (Project, error) {
@@ -420,6 +422,7 @@ func (q *Queries) GetProjectByKey(ctx context.Context, key string) (Project, err
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
@@ -712,7 +715,7 @@ func (q *Queries) LockInvitation(ctx context.Context, secretHash []byte) (Invita
 }
 
 const lockProject = `-- name: LockProject :one
-select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo from projects where id = $1 for update
+select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit from projects where id = $1 for update
 `
 
 func (q *Queries) LockProject(ctx context.Context, id uuid.UUID) (Project, error) {
@@ -739,6 +742,7 @@ func (q *Queries) LockProject(ctx context.Context, id uuid.UUID) (Project, error
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
@@ -779,7 +783,7 @@ func (q *Queries) LockStatuses(ctx context.Context, dollar_1 []uuid.UUID) ([]Pro
 }
 
 const markProjectLogo = `-- name: MarkProjectLogo :one
-update projects set has_logo=$2, version=version+1 where id=$1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+update projects set has_logo=$2, logo_credit='', version=version+1 where id=$1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 func (q *Queries) MarkProjectLogo(ctx context.Context, iD uuid.UUID, hasLogo bool) (Project, error) {
@@ -806,6 +810,7 @@ func (q *Queries) MarkProjectLogo(ctx context.Context, iD uuid.UUID, hasLogo boo
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
@@ -907,7 +912,7 @@ func (q *Queries) SaveProjectLogo(ctx context.Context, projectID uuid.UUID, png 
 }
 
 const setArchived = `-- name: SetArchived :one
-update projects set archived_at = $2, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+update projects set archived_at = $2, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 func (q *Queries) SetArchived(ctx context.Context, iD uuid.UUID, archivedAt *time.Time) (Project, error) {
@@ -934,6 +939,7 @@ func (q *Queries) SetArchived(ctx context.Context, iD uuid.UUID, archivedAt *tim
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
@@ -948,7 +954,7 @@ func (q *Queries) SetBoardProjects(ctx context.Context, userID uuid.UUID, column
 }
 
 const setOwner = `-- name: SetOwner :one
-update projects set owner_id = $2, transfer_to = null, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+update projects set owner_id = $2, transfer_to = null, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 func (q *Queries) SetOwner(ctx context.Context, iD uuid.UUID, ownerID uuid.UUID) (Project, error) {
@@ -975,12 +981,13 @@ func (q *Queries) SetOwner(ctx context.Context, iD uuid.UUID, ownerID uuid.UUID)
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
 
 const setPullRules = `-- name: SetPullRules :one
-update projects set pull_opened_status = $2, pull_merged_status = $3, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+update projects set pull_opened_status = $2, pull_merged_status = $3, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 func (q *Queries) SetPullRules(ctx context.Context, iD uuid.UUID, pullOpenedStatus *uuid.UUID, pullMergedStatus *uuid.UUID) (Project, error) {
@@ -1007,6 +1014,7 @@ func (q *Queries) SetPullRules(ctx context.Context, iD uuid.UUID, pullOpenedStat
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
@@ -1029,7 +1037,7 @@ func (q *Queries) SetTemplate(ctx context.Context, projectID uuid.UUID, kind str
 }
 
 const setTransfer = `-- name: SetTransfer :one
-update projects set transfer_to = $2, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+update projects set transfer_to = $2, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 func (q *Queries) SetTransfer(ctx context.Context, iD uuid.UUID, transferTo *uuid.UUID) (Project, error) {
@@ -1056,12 +1064,13 @@ func (q *Queries) SetTransfer(ctx context.Context, iD uuid.UUID, transferTo *uui
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
 
 const setVisibility = `-- name: SetVisibility :one
-update projects set visibility = $2, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+update projects set visibility = $2, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 func (q *Queries) SetVisibility(ctx context.Context, iD uuid.UUID, visibility string) (Project, error) {
@@ -1088,12 +1097,13 @@ func (q *Queries) SetVisibility(ctx context.Context, iD uuid.UUID, visibility st
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
 
 const shareProject = `-- name: ShareProject :one
-select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo from projects where id = $1 for key share
+select id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit from projects where id = $1 for key share
 `
 
 func (q *Queries) ShareProject(ctx context.Context, id uuid.UUID) (Project, error) {
@@ -1120,6 +1130,7 @@ func (q *Queries) ShareProject(ctx context.Context, id uuid.UUID) (Project, erro
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }
@@ -1244,7 +1255,7 @@ func (q *Queries) UpdateLabel(ctx context.Context, iD uuid.UUID, projectID uuid.
 }
 
 const updateProject = `-- name: UpdateProject :one
-update projects set name = $2, description = $3, hue = $4, public_reports = $5, public_comments = $6, security_contact = $7, tz = $8, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo
+update projects set name = $2, description = $3, hue = $4, public_reports = $5, public_comments = $6, security_contact = $7, tz = $8, version = version + 1 where id = $1 returning id, key, name, description, hue, visibility, public_reports, public_comments, security_contact, tz, template, pull_opened_status, pull_merged_status, owner_id, transfer_to, next_number, version, archived_at, created_at, has_logo, logo_credit
 `
 
 type UpdateProjectParams struct {
@@ -1291,6 +1302,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		&i.ArchivedAt,
 		&i.CreatedAt,
 		&i.HasLogo,
+		&i.LogoCredit,
 	)
 	return i, err
 }

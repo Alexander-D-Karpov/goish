@@ -152,7 +152,18 @@
 .sub > a { display: inline-flex; align-items: center; gap: 6px }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--tap); padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font-weight: 500 !important; white-space: nowrap }
 .btn:hover { border-color: var(--line-strong) }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent) !important }
+.btn.primary, .tabbar .new { background: #315fa9; border-color: #527ec4; color: #fff !important }
+.btn.primary:hover:not(:disabled) { background: #285298; border-color: #85a9e3 }
+.btn.primary:disabled, form:has(input[type=checkbox][required]:not(:checked)) button.primary { background: var(--soft); border-color: var(--line); color: var(--muted) !important; cursor: not-allowed }
+[data-public-warning][hidden] { display: none }
+.pickable .project-logo, .item .project-logo, .choice .project-logo { width: 19px; height: 19px }
+.idea-suggest { gap: 6px }
+.capture .input { min-width: 0 }
+@media (max-width: 540px) {
+  .capture:has(.plan-idea) { flex-wrap: wrap }
+  .capture:has(.plan-idea) .input { flex-basis: 100% }
+  .capture:has(.plan-idea) .btn { flex: 1 }
+}
 .btn.plain { background: none; border-color: transparent }
 .btn.plain:hover { background: var(--soft) }
 .btn.icon { width: var(--tap); padding: 0 }
@@ -291,7 +302,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px }
   .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; font-size: 12px; color: var(--muted); border-radius: 8px }
   .tabbar a .i { width: 20px; height: 20px }
   .tabbar a[aria-current] { color: var(--ink); font-weight: 600 }
-  .tabbar .new { background: var(--accent); color: var(--on-accent); margin: 0 8px }
+  .tabbar .new { margin: 0 8px }
   .bar { padding: 12px 16px; min-height: 56px }
   .sub { padding: 0 16px 12px }
   .board { flex-direction: column; border-top: 0 }

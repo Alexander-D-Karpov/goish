@@ -273,6 +273,10 @@ func (p *page) leave(in service.Authorize, v url.Values) error {
 }
 
 type chatData struct {
+	Planned  bool
+	Planning bool
+	Latest   uuid.UUID
+	Public   bool
 	Threads  []db.ChatThread
 	Thread   *db.ChatThread
 	Messages []service.ChatMessage
@@ -302,6 +306,17 @@ func (p *page) chat() error {
 			return err
 		}
 		d.Thread, d.Messages = &thread, list
+		d.Planning = thread.IdeaVersion > 0
+		if d.Planning && len(list) > 0 {
+			last := list[len(list)-1]
+			d.Planned = last.Role == "codex" && len(last.Actions) > 0 && last.Actions[0].State == "done"
+			if last.Role == "codex" && len(last.Actions) > 0 && last.Actions[0].State == "offered" {
+				d.Latest = last.ID
+				for _, act := range last.Actions {
+					d.Public = d.Public || act.Careful
+				}
+			}
+		}
 		if d.Runs, err = s.ChatRuns(p.ctx(), p.actor, t); err != nil {
 			return err
 		}

@@ -17,6 +17,7 @@ Codex answers with JSON that has three fields: `note` is one sentence for you, `
 
 | Request | Gives |
 | --- | --- |
+| `web_search` | up to four public HTTPS sources for a technical query when enabled |
 | `recall` | entries of the memory |
 | `find_issues`, `read_issue` | issues with discussion, commits and links |
 | `list_files`, `search_code`, `read_file` | the newest revision of the branch |
@@ -74,3 +75,7 @@ Text of issues and pieces of code go to OpenAI. Leave the agent off in projects 
 A maintainer who can edit the issue can answer any subset of the questions or send a correction in the Codex panel. The request uses the current description and the exact revision of the questions. On public projects the editor must confirm that the answers may appear in the issue. The private request is visible only to editors with permission to run the agent. Automatic revisions keep the previous text in the issue history. A concurrent edit invalidates a pending rewrite.
 
 Set `GOISH_DEFAULT_ASSIGNEE` to a login to preselect a project member on new work and accepted reports. Use `-` at creation to leave an issue unassigned or clear it later. Administrators are exempt from the daily run count. Token budgets still apply.
+
+## Planning an idea
+
+Use **Plan with Codex** to turn a private idea into a proposal. Codex chooses projects, drafts titles and completion criteria, and can split a larger outcome into an epic with child tasks. It receives the title and notes. Files stay in the idea. Clarify the plan in chat and review the latest proposal before you create the issues. Publication to an open project requires explicit confirmation. The server checks access and the idea version again and creates the entire plan in one transaction.

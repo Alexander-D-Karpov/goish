@@ -439,6 +439,12 @@ components:
           type:
             - "null"
             - array
+        children:
+          items:
+            type: string
+          type:
+            - "null"
+            - array
         decisions:
           items:
             type: string
@@ -3301,6 +3307,8 @@ components:
           type:
             - "null"
             - string
+        logo_credit:
+          type: string
         name:
           type: string
         on_triage:

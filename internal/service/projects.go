@@ -14,6 +14,7 @@ import (
 )
 
 type ProjectView struct {
+	LogoCredit      string     `json:"logo_credit,omitempty"`
 	HasLogo         bool       `json:"has_logo"`
 	ID              uuid.UUID  `json:"id"`
 	Key             string     `json:"key"`
@@ -36,7 +37,7 @@ type ProjectView struct {
 
 func projectView(x Access) ProjectView {
 	p := x.Project
-	return ProjectView{HasLogo: p.HasLogo, ID: p.ID, Key: p.Key, Name: p.Name, Description: p.Description, Hue: p.Hue, Visibility: p.Visibility, PublicReports: p.PublicReports,
+	return ProjectView{LogoCredit: p.LogoCredit, HasLogo: p.HasLogo, ID: p.ID, Key: p.Key, Name: p.Name, Description: p.Description, Hue: p.Hue, Visibility: p.Visibility, PublicReports: p.PublicReports,
 		PublicComments: p.PublicComments, SecurityContact: p.SecurityContact, TimeZone: p.Tz, Role: x.Role.String(), Archived: p.ArchivedAt != nil, Version: p.Version, CreatedAt: p.CreatedAt}
 }
 

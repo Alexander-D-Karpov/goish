@@ -488,6 +488,11 @@ func (tx *Tx) convertIdea(ctx context.Context, id uuid.UUID, in ConvertIdea) (Co
 		if issue, err = tx.createIssue(ctx, *x, *in.Issue); err != nil {
 			return out, err
 		}
+		if in.Issue.Title == i.Title && isWork(issue.Type) {
+			if _, err := tx.Unlock(ctx, issue.ID, "title"); err != nil {
+				return out, err
+			}
+		}
 		out.Key, out.ProjectID, toIssue = tx.s.issueRef(x.Project, issue).Key, x.Project.ID, &issue.ID
 	}
 	for _, f := range files {
