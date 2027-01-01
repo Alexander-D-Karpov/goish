@@ -761,3 +761,13 @@ summary { cursor: pointer }
 @media (max-width: 940px) {
   .timing .box, .catalog .timing .box { position: fixed; top: 70px; right: 4vw; bottom: auto }
 }
+
+.side-project { display:flex; align-items:center; min-width:0; border-radius:6px }
+.side-project > a { flex:1; min-width:0 }
+.side-project > form { margin:0 }
+.side-project:hover, .side-project:focus-within { background:var(--soft) }
+.side-project .unpin { color:var(--muted) }
+.i-pin { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4h6m-5 0-1 8-3 3v1h12v-1l-3-3-1-8m-2 12v5'/%3E%3C/svg%3E") }
+@media (hover:hover) and (pointer:fine) {
+  .side-project:not(:hover):not(:focus-within) .unpin { opacity:0 }
+}

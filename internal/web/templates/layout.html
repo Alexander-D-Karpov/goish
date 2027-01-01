@@ -74,8 +74,9 @@
 {{if .User.Admin}}<a href="/admin"{{if eq $on "admin"}} aria-current="page"{{end}}>{{template "i" "gear"}}{{t "Admin"}}</a>{{end}}
 {{else}}<a href="/">{{template "i" "grid"}}{{t "Public projects"}}</a>{{end}}
 </nav>
+{{if and .User .Quiet (not .Project.Archived) (not .CurrentPinned)}}<div class="side-h">{{t "Current project"}}</div><nav class="nav" aria-label="{{t "Current project"}}">{{template "side-project" (dict "P" .Project.ProjectView "View" . "Pin" true)}}</nav>{{end}}
 {{if .Pinned}}<div class="side-h"><span>{{t "Pinned"}}</span></div>
-<nav class="nav" aria-label="{{t "Pinned projects"}}">{{range .Pinned}}<a class="hue-{{.Hue}}" href="/p/{{.Key}}/board"{{if and $.Quiet (same $.Project .Key)}} aria-current="page"{{end}}>{{if .HasLogo}}{{template "logo" .}}{{else}}<span class="pk" aria-hidden="true"></span>{{end}}<span class="cut">{{.Name}}</span>{{with .Open}}<b>{{.}}</b>{{end}}</a>{{end}}</nav>{{end}}
+<nav class="nav" aria-label="{{t "Pinned projects"}}">{{range .Pinned}}{{template "side-project" (dict "P" . "View" $ "Pin" false)}}{{end}}</nav>{{end}}
 <div class="side-foot">{{with .User}}<a class="btn plain grow" href="/settings" style="justify-content: flex-start; padding: 0 6px">{{template "who" (dict "ID" .ID "Name" .Login)}}<span class="cut">{{.Name}}</span></a>{{else}}<a class="btn primary grow" href="/login?next={{$.Here}}">{{t "Sign in"}}</a>{{end}}
 <button class="btn plain icon" type="button" data-theme-switch aria-label="{{t "Switch theme"}}">{{template "i" "moon"}}</button></div>
 </aside>{{end}}
@@ -100,3 +101,10 @@
 {{range opts "server" "Server" "render" "Including HTML rendering" "ttfb" "Waiting for first byte" "network" "Transport and proxies (estimate)" "paint" "First content on screen" "total" "Page loaded"}}
 <div class="row"><span class="grow">{{t .N}}</span><b data-ms="{{.V}}">—</b></div>{{end}}
 <small class="muted">{{t "First byte includes server time. Paint and load are measured from navigation start."}}</small></div></details>{{end}}
+
+{{define "side-project"}}{{with .P}}<div class="side-project hue-{{.Hue}}" id="nav-project-{{.Key}}">
+<a href="/p/{{.Key}}/board"{{if and $.View.Quiet (same $.View.Project .Key)}} aria-current="page"{{end}}>{{if .HasLogo}}{{template "logo" .}}{{else}}<span class="pk" aria-hidden="true"></span>{{end}}<span class="cut">{{.Name}}</span>{{with .Open}}<b>{{.}}</b>{{end}}</a>
+<form data-do data-parts="side" method="post" action="/do/{{if $.Pin}}put{{else}}delete{{end}}/me/favorites/project/{{.Key}}">{{template "csrf" $.View}}
+{{$title := t "Unpin %s" .Name}}{{if $.Pin}}{{$title = t "Pin %s" .Name}}{{end}}
+<button class="btn plain small icon {{if not $.Pin}}unpin{{end}}" title="{{$title}}" aria-label="{{$title}}">{{template "i" "pin"}}</button>
+</form></div>{{end}}{{end}}

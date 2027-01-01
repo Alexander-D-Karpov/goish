@@ -94,6 +94,14 @@ type View struct {
 }
 
 // Quiet pages show one project, so its colour does not repeat on every key.
+func (v View) CurrentPinned() bool {
+	for _, p := range v.Pinned {
+		if v.Project != nil && p.Key == v.Project.Key {
+			return true
+		}
+	}
+	return false
+}
 func (v View) Quiet() bool { return v.Project != nil && v.Name != "inbox" }
 
 func (v View) Base() string { return v.base }
