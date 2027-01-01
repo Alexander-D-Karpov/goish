@@ -93,7 +93,7 @@ type View struct {
 	base     string
 }
 
-// Quiet pages show one project, so its colour does not repeat on every key.
+// CurrentPinned reports whether the open project is already in the sidebar.
 func (v View) CurrentPinned() bool {
 	for _, p := range v.Pinned {
 		if v.Project != nil && p.Key == v.Project.Key {
