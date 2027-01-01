@@ -11,9 +11,9 @@
 <div class="transcript">{{template "chat/talk" .}}
 <button class="btn icon latest" type="button" hidden title="{{t "Jump to latest"}}" aria-label="{{t "Jump to latest"}}">{{template "i" "down"}}</button></div>
 {{if .Data.Planned}}<div class="row notice ok">{{template "i" "check"}}<span class="grow">{{t "Plan created"}}</span><a class="link" href="/ideas?state=done">{{t "Ideas"}}</a></div>{{else}}
-<form class="box write" id="say">
+<form class="box write" id="say" method="post">
 <textarea class="input" name="text" rows="1" required maxlength="20000" aria-label="{{t "Message to Codex"}}" placeholder="{{if .Data.Planning}}{{t "Refine the plan"}}{{else}}{{t "Message to Codex"}}{{end}}" aria-describedby="chat-mode">{{.Data.Text}}</textarea>
-<button class="btn primary icon" aria-label="{{t "Send"}}" title="{{t "Send"}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+<button class="btn primary icon" disabled aria-label="{{t "Send"}}" title="{{t "Send"}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
 </form>{{end}}</div></div>{{end}}
 
 {{define "chat/history"}}{{end}}

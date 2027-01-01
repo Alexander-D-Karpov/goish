@@ -56,6 +56,13 @@ async function update(force = false) {
 }
 
 const input = form?.elements.text;
+
+// Blurring the composer restores the phone navigation. Keep the tapped
+// control in place until the click, and the keyboard up for follow-ups.
+talk.addEventListener("pointerdown", event => {
+  if (input && document.activeElement === input && event.button === 0 &&
+      event.target.closest("#say button, .latest")) event.preventDefault();
+});
 function fitInput() {
   if (!input) return;
   const follow = following;
@@ -81,6 +88,7 @@ window.visualViewport?.addEventListener("resize", viewport);
 window.addEventListener("resize", viewport);
 viewport();
 
+if (form) $(".primary", form).disabled = false;
 form?.addEventListener("submit", async event => {
   event.preventDefault();
   const text = form.elements.text.value.trim(), button = $(".primary", form);
