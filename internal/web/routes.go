@@ -12,6 +12,7 @@ import (
 	"go.akarpov.ru/goish/internal/domain"
 	"go.akarpov.ru/goish/internal/githost"
 	"go.akarpov.ru/goish/internal/metrics"
+	skill "go.akarpov.ru/goish/skills/goish"
 )
 
 // Mount adds every page to the common router.
@@ -24,6 +25,11 @@ func (s *Web) Mount(mux *http.ServeMux) {
 	open("/catalog", (*page).catalog)
 	open("/search", (*page).search)
 	open("/docs/api", (*page).docs)
+	mux.HandleFunc("GET /docs/agents/goish/SKILL.md", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = io.WriteString(w, strings.ReplaceAll(skill.Instructions, "https://issues.akarpov.ru", s.svc.BaseURL()))
+	})
 	open("/login", (*page).login)
 	open("/auth/{provider}/start", (*page).startLogin)
 	open("/auth/{provider}/callback", (*page).finishLogin)

@@ -39,5 +39,11 @@ curl -X POST -H "Authorization: Bearer $GOISH_TOKEN" -H "Content-Type: applicati
 
 export GOISH_TOKEN=goish_mcp_...
 codex mcp add goish --url {{.Data.Base}}/mcp --bearer-token-env-var GOISH_TOKEN</div>
+{{template "agent-install" .}}
 <section class="stack"><h2>{{t "Rules"}}</h2><ul class="prose"><li>{{t "Changes need the current version in If-Match or in the version field. A conflict answers 412 and changes nothing."}}</li><li>{{t "Send Idempotency-Key with POST. A repeat within 24 hours returns the first answer."}}</li><li>{{t "Lists return next_cursor until the last page."}}</li><li>{{t "Errors have a stable code, a message and a request ID."}}</li></ul></section>
 {{range .Data.Sections}}<section class="stack"><h2>{{.Name}}</h2><ul class="items">{{range .Items}}<li style="flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px"><span class="mono" style="width: 56px; font-weight: 600">{{.Method}}</span><span class="mono grow" style="min-width: 240px; overflow-wrap: anywhere">{{.Path}}</span><span class="muted">{{.Summary}}</span></li>{{end}}</ul></section>{{end}}</div>{{end}}
+
+{{define "agent-install"}}<section class="stack"><h2>{{t "Local agent instructions"}}</h2>
+<p>{{t "Connect MCP first. Pick your client, install the skill and start a new session. Back up any local edits before updating."}} <a class="link" href="/docs/agents/goish/SKILL.md">SKILL.md</a></p>
+{{range $name,$dir := dict "Codex" ".codex" "Claude Code" ".claude" "OpenCode" ".config/opencode"}}{{$cmd := printf "dir=\"$HOME/%s/skills/goish\" && mkdir -p \"$dir\" && curl -fsS '%s/docs/agents/goish/SKILL.md' -o \"$dir/SKILL.md.tmp\" && mv \"$dir/SKILL.md.tmp\" \"$dir/SKILL.md\"" $dir $.Base}}
+<details><summary>{{$name}}</summary><div class="code">{{$cmd}}</div><button class="btn small" type="button" data-copy="{{$cmd}}">{{t "Copy command"}}</button></details>{{end}}</section>{{end}}

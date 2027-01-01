@@ -4,6 +4,7 @@
 !vendor
 !cmd
 !internal
+!skills
 !migrations
 !api
 **/*_test.go
