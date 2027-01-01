@@ -289,29 +289,3 @@ document.addEventListener("keydown", e => {
 
 document.addEventListener("patched", applyFolds);
 applyFolds();
-
-function syncRail() {
-  const area = board(), rail = $("#part-scroll");
-  if (!area || !rail) return;
-  const end = area.scrollWidth - area.clientWidth;
-  rail.hidden = !wide.matches || end <= 1;
-  if (rail.hidden) return;
-  const slider = $("input", rail);
-  slider.max = end;
-  slider.value = area.scrollLeft;
-  rail.firstElementChild.disabled = area.scrollLeft <= 1;
-  rail.lastElementChild.disabled = area.scrollLeft >= end - 1;
-}
-
-document.addEventListener("input", e => {
-  if (e.target.matches("#part-scroll input")) board().scrollLeft = e.target.valueAsNumber;
-});
-document.addEventListener("click", e => {
-  const button = e.target.closest("[data-scroll-by]");
-  if (button) board().scrollBy({ left: Number(button.dataset.scrollBy) * ($(".col:not(.folded)")?.clientWidth || 230), behavior: "smooth" });
-  if (e.target.closest("[data-fold], [data-rail]")) requestAnimationFrame(syncRail);
-});
-board().addEventListener("scroll", syncRail, { passive:true });
-new ResizeObserver(syncRail).observe(board());
-document.addEventListener("patched", syncRail);
-syncRail();
