@@ -16,9 +16,9 @@ import (
 	"golang.org/x/image/math/fixed"
 
 	"go.akarpov.ru/goish/internal/domain"
-	"go.akarpov.ru/goish/internal/i18n"
 	"go.akarpov.ru/goish/internal/markdown"
 	"go.akarpov.ru/goish/internal/service"
+	xdraw "golang.org/x/image/draw"
 )
 
 //go:embed og/*.ttf
@@ -75,6 +75,8 @@ var hueColors = map[string]color.RGBA{
 }
 
 type picture struct {
+	Issue bool
+	Logo  []byte
 	Stub  string
 	Hue   string
 	Title string
@@ -135,21 +137,44 @@ func paint(p picture) ([]byte, error) {
 	}
 	fill(img.Bounds(), color.RGBA{19, 20, 23, 255})
 	fill(image.Rect(0, 0, 14, ogHeight), hue)
-	x := ogEdge
-	if p.Stub != "" {
-		f := face("mono", 44)
-		w := font.MeasureString(f, p.Stub).Round()
-		fill(image.Rect(ogEdge, 72, ogEdge+w+44, 144), color.RGBA{37, 40, 46, 255})
-		say(img, f, hue, ogEdge+22, 124, p.Stub)
-		x = ogEdge + w + 72
+	if p.Issue {
+		// A messenger can retain this image long after an issue has changed.
+		fill(image.Rect(0, 0, ogWidth, ogHeight), color.RGBA{19, 20, 23, 255})
+		fill(image.Rect(ogEdge, ogHeight-85, ogEdge+100, ogHeight-75), hue)
+		x := ogEdge
+		if icon, err := png.Decode(bytes.NewReader(p.Logo)); err == nil {
+			xdraw.CatmullRom.Scale(img, image.Rect(x, 78, x+84, 162), icon, icon.Bounds(), draw.Over, nil)
+			x += 112
+		}
+		project := face("bold", 52)
+		lines := wrap(project, p.Title, ogWidth-ogEdge-x, 2)
+		for i, l := range lines {
+			say(img, project, ink, x, 138+i*62, l)
+		}
+		size := float64(164)
+		f := face("mono", size)
+		if width := font.MeasureString(f, p.Stub).Round(); width > ogWidth-2*ogEdge {
+			f = face("mono", size*float64(ogWidth-2*ogEdge)/float64(width))
+		}
+		say(img, f, hue, ogEdge, 409, p.Stub)
+		say(img, face("mono", 34), muted, ogWidth-ogEdge-108, 552, "goish")
+	} else {
+		x := ogEdge
+		if p.Stub != "" {
+			f := face("mono", 44)
+			w := font.MeasureString(f, p.Stub).Round()
+			fill(image.Rect(ogEdge, 72, ogEdge+w+44, 144), color.RGBA{37, 40, 46, 255})
+			say(img, f, hue, ogEdge+22, 124, p.Stub)
+			x = ogEdge + w + 72
+		}
+		say(img, face("text", 32), muted, x, 120, p.Line)
+		title := face("bold", 66)
+		lines := wrap(title, p.Title, ogWidth-2*ogEdge, 4)
+		for i, l := range lines {
+			say(img, title, ink, ogEdge, 260+i*84, l)
+		}
+		say(img, face("mono", 34), muted, ogEdge, ogHeight-60, "goish")
 	}
-	say(img, face("text", 32), muted, x, 120, p.Line)
-	title := face("bold", 66)
-	lines := wrap(title, p.Title, ogWidth-2*ogEdge, 4)
-	for i, l := range lines {
-		say(img, title, ink, ogEdge, 260+i*84, l)
-	}
-	say(img, face("mono", 34), muted, ogEdge, ogHeight-60, "goish")
 	var b bytes.Buffer
 	err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&b, img)
 	return b.Bytes(), err
@@ -167,14 +192,8 @@ func (s *Web) preview(w http.ResponseWriter, r *http.Request) {
 		}
 	case "i":
 		if c, err := s.svc.Card(r.Context(), guest, name); err == nil {
-			state := pick(groupNames)(c.Group)
-			if c.Intake == domain.IntakePending {
-				state = "On triage"
-			}
-			p = picture{Stub: c.Key(), Hue: c.Hue, Title: c.Title, Line: i18n.T("en", state)}
-			if c.Severity != nil {
-				p.Line += ", " + strings.ToLower(severityNames[*c.Severity])
-			}
+			logo, _ := s.svc.Logo(r.Context(), guest, c.Project)
+			p = picture{Issue: true, Stub: c.Key(), Hue: c.Hue, Title: c.ProjectName, Logo: logo}
 		}
 	}
 	b, err := paint(p)

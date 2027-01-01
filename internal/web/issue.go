@@ -8,7 +8,6 @@ import (
 
 	"go.akarpov.ru/goish/internal/db"
 	"go.akarpov.ru/goish/internal/domain"
-	"go.akarpov.ru/goish/internal/markdown"
 	"go.akarpov.ru/goish/internal/service"
 )
 
@@ -68,11 +67,7 @@ func (p *page) issue() error {
 		return err
 	}
 	if p.view.Project.Visibility == "public" && !d.Hidden {
-		text := markdown.Excerpt(d.Body, 200)
-		if text == "" {
-			text = p.view.Project.Name
-		}
-		p.view.Meta = Meta{Title: d.Key() + " " + d.Title, Description: text, URL: p.view.base + "/i/" + d.Key(), Image: p.view.base + "/og/i/" + d.Key() + ".png", Index: d.Intake != domain.IntakePending}
+		p.view.Meta = Meta{Title: d.Key() + " · " + d.ProjectName, Description: "goish", URL: p.view.base + "/i/" + d.Key(), Image: p.view.base + "/og/i/" + d.Key() + ".png?v=2", Index: d.Intake != domain.IntakePending}
 	} else {
 		p.view.Meta = Meta{Title: "goish", Description: p.t("Sign in to open this page"), URL: p.view.base + "/i/" + d.Key(), Image: p.view.base + "/og/goish.png"}
 	}
@@ -80,7 +75,7 @@ func (p *page) issue() error {
 	if d.Type == domain.TypeEpic || d.Type == domain.TypeStory {
 		name = "epic"
 	}
-	return p.render(name, d.Key()+" "+d.Title, d)
+	return p.render(name, d.Key()+" · "+d.ProjectName, d)
 }
 
 func (p *page) loadIssue() (issueData, error) {

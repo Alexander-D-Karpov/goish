@@ -265,7 +265,7 @@ func TestGuestsSeeOnlyPublicThings(t *testing.T) {
 		}
 	}
 	public := s.get("/i/AEGO-1", "")
-	if public.status != 200 || !strings.Contains(public.body, `property="og:title" content="AEGO-1 Main bug"`) || !strings.Contains(public.body, "/og/i/AEGO-1.png") {
+	if public.status != 200 || strings.Contains(strings.Split(public.body, "</head>")[0], "Main bug") || !strings.Contains(public.body, `property="og:title" content="AEGO-1 · `) || !strings.Contains(public.body, "/og/i/AEGO-1.png") {
 		t.Fatal("a public issue needs a link preview")
 	}
 	if strings.Contains(public.body, "data-do") {
