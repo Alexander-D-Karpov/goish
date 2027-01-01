@@ -15,6 +15,9 @@ import (
 
 // ChatAction is one change that Codex understood from a message.
 type ChatAction struct {
+	Assignee  string           `json:"assignee"`
+	AddMember bool             `json:"add_member,omitempty"`
+	PersonID  *uuid.UUID       `json:"person_id,omitempty"`
 	Kind      string           `json:"kind"`
 	Project   string           `json:"project"`
 	Issue     string           `json:"issue"`
@@ -226,6 +229,7 @@ func (s *Service) Message(ctx context.Context, a *Actor, id uuid.UUID) (ChatMess
 }
 
 type ChatTask struct {
+	People   []ChatPerson
 	Planning bool
 	Message  db.ChatMessage
 	User     db.User
@@ -276,6 +280,9 @@ func (s *Service) StartChat(ctx context.Context, id uuid.UUID) (ChatTask, error)
 	}
 	t.Actor = chatActor(t.User)
 	t.Places, err = s.Places(ctx, t.Actor, ids)
+	if err == nil && !t.Planning {
+		t.People, err = s.chatPeople(ctx, t)
+	}
 	return t, err
 }
 
@@ -295,7 +302,7 @@ func (s *Service) FinishChat(ctx context.Context, t ChatTask, reply ChatReply, i
 	for n := range reply.Actions {
 		act := &reply.Actions[n]
 		act.State = "offered"
-		if !t.Planning && t.Settings.ChatDirect && act.Kind == "create_issue" && !act.Careful {
+		if !t.Planning && !act.AddMember && t.Settings.ChatDirect && act.Kind == "create_issue" && !act.Careful {
 			s.runAction(ctx, t.User, act)
 		}
 	}
@@ -426,6 +433,12 @@ func (s *Service) performAction(ctx context.Context, a *Actor, act ChatAction) (
 			return "", err
 		}
 		in := UpdateIssue{Version: c.Version}
+		if act.Assignee != "" {
+			if act.AddMember || c.Project != act.Project {
+				return "", domain.ErrForbidden
+			}
+			in.Assignee = domain.Some(act.Assignee)
+		}
 		if act.Title != "" {
 			in.Title = &act.Title
 		}

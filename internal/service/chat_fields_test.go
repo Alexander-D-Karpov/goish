@@ -46,3 +46,40 @@ func TestChatFields(t *testing.T) {
 		}
 	}
 }
+
+func TestChatPeople(t *testing.T) {
+	s, a := chatProject(t)
+	ctx := t.Context()
+	orie := testkit.User(t, s, "orie")
+	testkit.User(t, s, "reporter")
+	ok(t, s.AddMember(ctx, a, "AEGO", "reporter", "reporter"))
+	for n := range 2 {
+		sent := must(s.Say(ctx, a, service.ChatInput{Text: "задача на orie, не reporter"}))(t)
+		task := must(s.StartChat(ctx, sent.Reply))(t)
+		act := service.ChatAction{Kind: "create_issue", Project: "AEGO", Title: "Noise", Assignee: "@Orie", Careful: true}
+		ok(t, task.ResolveAssignee(&act))
+		if act.AddMember != (n == 0) || act.Assignee != "orie" || *act.PersonID != orie.User.ID {
+			t.Fatal(act)
+		}
+		for _, p := range task.People {
+			if p.Login == "reporter" {
+				t.Fatal(p)
+			}
+		}
+		ok(t, s.FinishChat(ctx, task, service.ChatReply{Reply: "ok", Actions: []service.ChatAction{act}}, 1, 1))
+		if n == 1 {
+			ok(t, s.RemoveMember(ctx, a, "AEGO", orie.User.ID))
+		}
+		if len(must(s.Members(ctx, a, "AEGO"))(t)) > 2 {
+			t.Fatal("added before approval")
+		}
+		m := must(s.ChatDecision(ctx, a, sent.Reply, 0, "apply"))(t)
+		if n == 0 {
+			if m.Actions[0].State != "done" || must(s.Card(ctx, a, m.Actions[0].Result))(t).Assignee != "orie" {
+				t.Fatal(m.Actions)
+			}
+		} else if m.Actions[0].State != "failed" {
+			t.Fatal("lost membership was ignored")
+		}
+	}
+}

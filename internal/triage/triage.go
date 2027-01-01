@@ -277,6 +277,8 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 		return reply, err
 	}
 	data := map[string]any{"today": now(w.User.Tz), "projects": describe(w.Places), "memory": memory, "issues": similar, "messages": history}
+	data["people"] = w.People
+	data["my_login"] = w.User.Login
 	system := instructions(b, "base", "tools", "memory", "tasks", "chat", "learn")
 	if w.Planning {
 		system = instructions(b, "base", "tools", "memory", "tasks", "idea")
@@ -288,6 +290,9 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 		}
 		for n := range reply.Actions {
 			a := &reply.Actions[n]
+			if err := w.ResolveAssignee(a); err != nil {
+				return err
+			}
 			if a.Kind != "create_issue" {
 				continue
 			}
@@ -340,7 +345,7 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 		act.State, act.Result, act.Error = "", "", ""
 		act.Decisions = b.used(act.Decisions)
 		if !w.Planning {
-			act.Careful = b.careful(*act)
+			act.Careful = act.AddMember || b.careful(*act)
 		}
 	}
 	reply.Memory = b.lessons(reply.Memory)

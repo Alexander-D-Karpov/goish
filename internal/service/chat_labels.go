@@ -106,7 +106,10 @@ func (tx *Tx) createFromChat(ctx context.Context, act ChatAction) (string, error
 			labels = append(labels, l.ID)
 		}
 	}
-	i, err := tx.createIssue(ctx, x, CreateIssue{Type: act.Type, Title: act.Title, Body: act.Body, Priority: act.Priority, Severity: act.Severity, Group: act.Group, DueOn: act.DueOn, Labels: labels, Checklist: act.Checklist, Estimate: act.Estimate, Decisions: parseIDs(act.Decisions)})
+	if err := tx.chatAssignee(ctx, x, act); err != nil {
+		return "", err
+	}
+	i, err := tx.createIssue(ctx, x, CreateIssue{Assignee: act.Assignee, Type: act.Type, Title: act.Title, Body: act.Body, Priority: act.Priority, Severity: act.Severity, Group: act.Group, DueOn: act.DueOn, Labels: labels, Checklist: act.Checklist, Estimate: act.Estimate, Decisions: parseIDs(act.Decisions)})
 	if err != nil {
 		return "", err
 	}

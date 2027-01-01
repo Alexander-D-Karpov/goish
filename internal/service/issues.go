@@ -395,11 +395,11 @@ func (tx *Tx) memberID(ctx context.Context, p db.Project, login string, optional
 	if err != nil {
 		return nil, domain.Invalid("assignee", "Choose a member of this project")
 	}
-	role, err := tx.ProjectRole(ctx, p.ID, u.ID)
+	facts, err := tx.AccessFacts(ctx, p.ID, u.ID)
 	if err != nil {
 		return nil, err
 	}
-	if domain.ParseRole(role) < domain.RoleMember {
+	if facts.Banned || (u.ID != p.OwnerID && domain.ParseRole(facts.Role) < domain.RoleMember) {
 		if optional {
 			return nil, nil
 		}

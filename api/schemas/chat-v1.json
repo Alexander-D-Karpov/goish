@@ -37,7 +37,8 @@
           "estimate",
           "tree",
           "decisions",
-          "new_label"
+          "new_label",
+          "assignee"
         ],
         "properties": {
           "kind": {
@@ -331,6 +332,9 @@
             }
           },
           "new_label": {
+            "type": "string"
+          },
+          "assignee": {
             "type": "string"
           }
         }
