@@ -244,6 +244,9 @@ func (a *API) issues() {
 	add(a, "PUT", "/issues/{ref}/priority", "Set the priority and its reason", func(c *call, in service.SetPriority) (service.IssueRef, error) {
 		return c.svc.SetPriority(c.Context(), c.actor, c.ref(), in)
 	}, versioned)
+	add(a, "PUT", "/issues/{ref}/actual", "Record total active work in minutes", func(c *call, in service.SetActual) (service.IssueRef, error) {
+		return c.svc.SetActual(c.Context(), c.actor, c.ref(), in)
+	}, versioned)
 	add(a, "PUT", "/issues/{ref}/estimate", "Set the estimate and its reason", func(c *call, in service.SetEstimate) (service.IssueRef, error) {
 		return c.svc.SetEstimate(c.Context(), c.actor, c.ref(), in)
 	}, versioned)

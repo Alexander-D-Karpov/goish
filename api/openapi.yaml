@@ -907,6 +907,37 @@ components:
         - items
         - next_cursor
       type: object
+    Comparison:
+      additionalProperties: false
+      properties:
+        difference_minutes:
+          maximum: 2.147483647e+09
+          minimum: -2.147483648e+09
+          type: integer
+        likely_minutes:
+          maximum: 2.147483647e+09
+          minimum: -2.147483648e+09
+          type: integer
+        max_minutes:
+          maximum: 2.147483647e+09
+          minimum: -2.147483648e+09
+          type: integer
+        min_minutes:
+          maximum: 2.147483647e+09
+          minimum: -2.147483648e+09
+          type: integer
+        range:
+          type: string
+        scope:
+          type: string
+      required:
+        - scope
+        - min_minutes
+        - likely_minutes
+        - max_minutes
+        - difference_minutes
+        - range
+      type: object
     Complaint:
       additionalProperties: false
       properties:
@@ -1206,6 +1237,12 @@ components:
     Detail:
       additionalProperties: false
       properties:
+        actual_minutes:
+          maximum: 2.147483647e+09
+          minimum: -2.147483648e+09
+          type:
+            - "null"
+            - integer
         allowed_actions:
           items:
             type: string
@@ -1282,6 +1319,10 @@ components:
             - "null"
         estimate:
           $ref: '#/components/schemas/Estimate'
+          type:
+            - "null"
+        estimate_comparison:
+          $ref: '#/components/schemas/Comparison'
           type:
             - "null"
         favorite:
@@ -4221,6 +4262,20 @@ components:
         - items
         - next_cursor
       type: object
+    SetActual:
+      additionalProperties: false
+      properties:
+        clear:
+          type: boolean
+        minutes:
+          maximum: 2.147483647e+09
+          minimum: -2.147483648e+09
+          type:
+            - "null"
+            - integer
+      required:
+        - minutes
+      type: object
     SetEstimate:
       additionalProperties: false
       properties:
@@ -6313,6 +6368,42 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: Problem
       summary: History of an issue
+      tags:
+        - issues
+  /issues/{ref}/actual:
+    put:
+      operationId: putIssuesByRefActual
+      parameters:
+        - in: path
+          name: ref
+          required: true
+          schema:
+            type: string
+        - description: ETag of the version you are changing
+          in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetActual'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueRef'
+          description: Success
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+      summary: Record total active work in minutes
       tags:
         - issues
   /issues/{ref}/analysis:

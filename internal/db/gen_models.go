@@ -403,6 +403,16 @@ type Issue struct {
 	Search         any             `json:"search"`
 }
 
+type IssueActual struct {
+	IssueID    uuid.UUID `json:"issue_id"`
+	Minutes    int32     `json:"minutes"`
+	Scope      *string   `json:"scope"`
+	Low        *int32    `json:"low"`
+	Likely     *int32    `json:"likely"`
+	High       *int32    `json:"high"`
+	RecordedAt time.Time `json:"recorded_at"`
+}
+
 type IssueCommit struct {
 	RepositoryID uuid.UUID `json:"repository_id"`
 	Sha          string    `json:"sha"`

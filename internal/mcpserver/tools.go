@@ -322,6 +322,19 @@ func changing() []tool {
 		}) (service.IssueRef, error) {
 			return s.SetPriority(c, a, in.Issue, service.SetPriority{Version: in.Expected, Priority: in.Priority, Reason: in.Reason})
 		}),
+		define("estimate_history", "Project median actual effort as a percentage of likely estimates, by type and scope.", reads, scopes(service.ScopeIssuesRead), func(c ctx, s svc, a actor, in projectIn) (struct {
+			Items []service.Calibration `json:"items"`
+		}, error) { var out struct {
+			Items []service.Calibration `json:"items"`
+		}; rows, err := s.EstimateHistory(c, a, in.key()); out.Items = rows; return out, err }),
+		define("set_issue_actual", "Record cumulative active minutes before review. Include existing time, exclude pauses.", replaces, scopes(service.ScopeIssuesWrite), func(c ctx, s svc, a actor, in struct {
+			write
+			issueIn
+			expect
+			Minutes int32 `json:"minutes"`
+		}) (service.IssueRef, error) {
+			return s.SetActual(c, a, in.Issue, service.SetActual{Version: in.Expected, Minutes: &in.Minutes})
+		}),
 		define("set_issue_estimate", "Set minimum, likely and maximum effort in minutes with a reason.", replaces, scopes(service.ScopeIssuesEstimate), func(c ctx, s svc, a actor, in struct {
 			write
 			issueIn

@@ -50,17 +50,18 @@ type report struct {
 }
 
 type about struct {
-	Key         string   `json:"key"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Labels      []string `json:"labels"`
-	Code        bool     `json:"repository_open"`
+	Calibration []service.Calibration `json:"estimate_history,omitempty"`
+	Key         string                `json:"key"`
+	Name        string                `json:"name"`
+	Description string                `json:"description"`
+	Labels      []string              `json:"labels"`
+	Code        bool                  `json:"repository_open"`
 }
 
 func describe(places []service.AgentPlace) []about {
 	out := []about{}
 	for _, p := range places {
-		out = append(out, about{p.Key, p.Name, p.Text, p.Labels, p.Repository != nil})
+		out = append(out, about{p.Calibration, p.Key, p.Name, p.Text, p.Labels, p.Repository != nil})
 	}
 	return out
 }

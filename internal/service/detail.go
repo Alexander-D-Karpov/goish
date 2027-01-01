@@ -213,6 +213,8 @@ type Detail struct {
 
 // Rest is the part of an issue that lists do not load.
 type Rest struct {
+	ActualMinutes  *int32                        `json:"actual_minutes,omitempty"`
+	Comparison     *Comparison                   `json:"estimate_comparison,omitempty"`
 	Body           string                        `json:"body"`
 	SourceText     string                        `json:"source_text,omitempty"`
 	ResolutionNote string                        `json:"resolution_note,omitempty"`
@@ -259,6 +261,9 @@ func (s *Service) Issue(ctx context.Context, a *Actor, ref string) (Detail, erro
 	}
 	d := Detail{Card: card, Rest: Rest{Body: i.Body, ResolutionNote: i.ResolutionNote, EstReason: i.EstReason, Access: x, IsAuthor: a.User != nil && a.User.ID == i.AuthorID, Actions: []string{},
 		Checklist: []ChecklistView{}, Links: []LinkView{}, Backlinks: []LinkView{}, Files: []FileView{}, Fields: map[string]db.FieldProvenance{}}}
+	if err := s.loadActual(ctx, &d); err != nil {
+		return d, err
+	}
 	if d.Estimate != nil {
 		d.Estimate.Reason = i.EstReason
 	}

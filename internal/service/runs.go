@@ -240,16 +240,17 @@ func (s *Service) Runs(ctx context.Context, a *Actor, key string, limit int) ([]
 
 // AgentPlace is one project as the agent sees it during a run.
 type AgentPlace struct {
-	ID         uuid.UUID
-	Key        string
-	Name       string
-	Text       string
-	Labels     []string
-	Public     bool
-	Rules      string
-	Memory     string
-	Repository *db.Repository
-	Folders    []string
+	Calibration []Calibration
+	ID          uuid.UUID
+	Key         string
+	Name        string
+	Text        string
+	Labels      []string
+	Public      bool
+	Rules       string
+	Memory      string
+	Repository  *db.Repository
+	Folders     []string
 }
 
 // Places describes projects for the agent; code opens only when the policy and the person both allow it.
@@ -265,6 +266,17 @@ func (s *Service) Places(ctx context.Context, a *Actor, ids []uuid.UUID) ([]Agen
 			return nil, translate(err)
 		}
 		v := AgentPlace{ID: id, Key: p.Key, Name: p.Name, Public: p.Visibility == "public", Text: domain.Shorten(p.Description, 1500), Labels: []string{}, Rules: pol.Rules, Memory: pol.Memory, Folders: pol.Directories}
+		if a.User != nil {
+			x, err := s.projectAccess(ctx, a, p)
+			if err != nil {
+				return nil, err
+			}
+			if x.Member {
+				if v.Calibration, err = s.calibration(ctx, id); err != nil {
+					return nil, err
+				}
+			}
+		}
 		labels, err := s.q.ListLabels(ctx, id)
 		if err != nil {
 			return nil, translate(err)

@@ -294,6 +294,15 @@ type CommitViewList struct {
 	NextCursor string       `json:"next_cursor"`
 }
 
+type Comparison struct {
+	DifferenceMinutes int64  `json:"difference_minutes"`
+	LikelyMinutes     int64  `json:"likely_minutes"`
+	MaxMinutes        int64  `json:"max_minutes"`
+	MinMinutes        int64  `json:"min_minutes"`
+	Range             string `json:"range"`
+	Scope             string `json:"scope"`
+}
+
 type Complaint struct {
 	CommentID *string `json:"comment_id,omitempty"`
 	Issue     string  `json:"issue"`
@@ -392,64 +401,66 @@ type CriterionRefList struct {
 }
 
 type Detail struct {
-	AllowedActions []string          `json:"allowed_actions"`
-	Ancestors      []LinkView        `json:"ancestors,omitempty"`
-	Assignee       string            `json:"assignee"`
-	AssigneeID     *string           `json:"assignee_id"`
-	AssigneeName   string            `json:"assignee_name"`
-	Author         string            `json:"author"`
-	AuthorID       string            `json:"author_id"`
-	BlockedBy      []string          `json:"blocked_by"`
-	Body           string            `json:"body"`
-	Checklist      []ChecklistView   `json:"checklist"`
-	ChecklistDone  int64             `json:"checklist_done"`
-	ChecklistTotal int64             `json:"checklist_total"`
-	Children       int64             `json:"children"`
-	ClosedAt       *time.Time        `json:"closed_at"`
-	Commits        []CommitView      `json:"commits,omitempty"`
-	CreatedAt      time.Time         `json:"created_at"`
-	Criteria       []CriterionRef    `json:"criteria,omitempty"`
-	DueOn          *string           `json:"due_on,omitempty"`
-	DuplicateOf    *string           `json:"duplicate_of,omitempty"`
-	Epic           *EpicInput        `json:"epic,omitempty"`
-	Estimate       Estimate          `json:"estimate"`
-	Favorite       bool              `json:"favorite"`
-	Files          []FileView        `json:"files"`
-	Following      bool              `json:"following"`
-	Group          string            `json:"group"`
-	Hidden         *bool             `json:"hidden,omitempty"`
-	Hue            string            `json:"hue"`
-	ID             string            `json:"id"`
-	InPlan         bool              `json:"in_plan"`
-	IntakeState    string            `json:"intake_state"`
-	Key            string            `json:"key"`
-	Labels         []LabelView       `json:"labels"`
-	LastActivityAt time.Time         `json:"last_activity_at"`
-	Links          []LinkView        `json:"links"`
-	MentionedIn    []LinkView        `json:"mentioned_in"`
-	NeedsReply     bool              `json:"needs_reply"`
-	Number         int64             `json:"number"`
-	Overdue        bool              `json:"overdue"`
-	Parent         *string           `json:"parent,omitempty"`
-	ParentID       *string           `json:"parent_id"`
-	ParentTitle    *string           `json:"parent_title"`
-	Priority       string            `json:"priority"`
-	Project        string            `json:"project"`
-	ProjectName    string            `json:"project_name"`
-	PullRequests   []PullView        `json:"pull_requests,omitempty"`
-	Release        *string           `json:"release"`
-	ReleaseID      *string           `json:"release_id"`
-	Report         map[string]string `json:"report,omitempty"`
-	Resolution     *string           `json:"resolution"`
-	ResolutionNote *string           `json:"resolution_note,omitempty"`
-	Severity       *string           `json:"severity"`
-	SourceText     *string           `json:"source_text,omitempty"`
-	Status         string            `json:"status"`
-	StatusID       *string           `json:"status_id"`
-	Title          string            `json:"title"`
-	Type           string            `json:"type"`
-	UpdatedAt      time.Time         `json:"updated_at"`
-	Version        int64             `json:"version"`
+	ActualMinutes      *int64            `json:"actual_minutes,omitempty"`
+	AllowedActions     []string          `json:"allowed_actions"`
+	Ancestors          []LinkView        `json:"ancestors,omitempty"`
+	Assignee           string            `json:"assignee"`
+	AssigneeID         *string           `json:"assignee_id"`
+	AssigneeName       string            `json:"assignee_name"`
+	Author             string            `json:"author"`
+	AuthorID           string            `json:"author_id"`
+	BlockedBy          []string          `json:"blocked_by"`
+	Body               string            `json:"body"`
+	Checklist          []ChecklistView   `json:"checklist"`
+	ChecklistDone      int64             `json:"checklist_done"`
+	ChecklistTotal     int64             `json:"checklist_total"`
+	Children           int64             `json:"children"`
+	ClosedAt           *time.Time        `json:"closed_at"`
+	Commits            []CommitView      `json:"commits,omitempty"`
+	CreatedAt          time.Time         `json:"created_at"`
+	Criteria           []CriterionRef    `json:"criteria,omitempty"`
+	DueOn              *string           `json:"due_on,omitempty"`
+	DuplicateOf        *string           `json:"duplicate_of,omitempty"`
+	Epic               *EpicInput        `json:"epic,omitempty"`
+	Estimate           Estimate          `json:"estimate"`
+	EstimateComparison *Comparison       `json:"estimate_comparison,omitempty"`
+	Favorite           bool              `json:"favorite"`
+	Files              []FileView        `json:"files"`
+	Following          bool              `json:"following"`
+	Group              string            `json:"group"`
+	Hidden             *bool             `json:"hidden,omitempty"`
+	Hue                string            `json:"hue"`
+	ID                 string            `json:"id"`
+	InPlan             bool              `json:"in_plan"`
+	IntakeState        string            `json:"intake_state"`
+	Key                string            `json:"key"`
+	Labels             []LabelView       `json:"labels"`
+	LastActivityAt     time.Time         `json:"last_activity_at"`
+	Links              []LinkView        `json:"links"`
+	MentionedIn        []LinkView        `json:"mentioned_in"`
+	NeedsReply         bool              `json:"needs_reply"`
+	Number             int64             `json:"number"`
+	Overdue            bool              `json:"overdue"`
+	Parent             *string           `json:"parent,omitempty"`
+	ParentID           *string           `json:"parent_id"`
+	ParentTitle        *string           `json:"parent_title"`
+	Priority           string            `json:"priority"`
+	Project            string            `json:"project"`
+	ProjectName        string            `json:"project_name"`
+	PullRequests       []PullView        `json:"pull_requests,omitempty"`
+	Release            *string           `json:"release"`
+	ReleaseID          *string           `json:"release_id"`
+	Report             map[string]string `json:"report,omitempty"`
+	Resolution         *string           `json:"resolution"`
+	ResolutionNote     *string           `json:"resolution_note,omitempty"`
+	Severity           *string           `json:"severity"`
+	SourceText         *string           `json:"source_text,omitempty"`
+	Status             string            `json:"status"`
+	StatusID           *string           `json:"status_id"`
+	Title              string            `json:"title"`
+	Type               string            `json:"type"`
+	UpdatedAt          time.Time         `json:"updated_at"`
+	Version            int64             `json:"version"`
 }
 
 type Draft struct {
@@ -1293,6 +1304,11 @@ type Session struct {
 type SessionList struct {
 	Items      []Session `json:"items"`
 	NextCursor string    `json:"next_cursor"`
+}
+
+type SetActual struct {
+	Clear   *bool  `json:"clear,omitempty"`
+	Minutes *int64 `json:"minutes"`
 }
 
 type SetEstimate struct {

@@ -57,3 +57,5 @@ Minutes for one person: diagnosis, the change, tests and review. "min" when all 
 - Reuse an existing issue instead of repeating it.
 
 Each task, bug, story and epic needs a Definition of Done. Give 2–5 specific, independently checkable completion conditions. Include meaningful failure or boundary cases where relevant. Avoid generic statements such as "works correctly" or "tests pass". Use the acceptance array for reports. In chat actions and tree nodes include a Markdown "## Definition of Done" or "## Критерии готовности (DoD)" with bullets in the body. Stories and epics should also have structured criteria.
+
+Use estimate_history from this project for the same type and scope. Compare median actual effort as a percent of likely with your forecast. Adjust for systematic bias when enough samples exist. Treat small samples cautiously. Never invent measurements or publish private history.
