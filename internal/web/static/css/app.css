@@ -769,7 +769,12 @@ summary { cursor: pointer }
 .side-project .unpin { color:var(--muted) }
 .i-pin { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4h6m-5 0-1 8-3 3v1h12v-1l-3-3-1-8m-2 12v5'/%3E%3C/svg%3E") }
 @media (hover:hover) and (pointer:fine) {
-  .side-project:not(:hover):not(:focus-within) .unpin { opacity:0 }
+  .side-project.is-pinned { position:relative }
+  .side-project.is-pinned > form { position:absolute; inset-inline-end:0; top:50%; transform:translateY(-50%) }
+  .side-project.is-pinned:not(:hover):not(:focus-within) .unpin { opacity:0; pointer-events:none }
+  .side-project.is-pinned:is(:hover,:focus-within) a b { visibility:hidden }
+  .side-project.is-pinned a b { min-width:16px; text-align:right }
+  .side-project.is-pinned:is(:hover,:focus-within) a:not(:has(b)) { padding-inline-end:34px }
 }
 
 .overview > *, .overview .prose, .commit-list li > div { min-width:0; overflow-wrap:anywhere }

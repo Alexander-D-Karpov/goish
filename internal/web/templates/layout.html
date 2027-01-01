@@ -102,7 +102,7 @@
 <div class="row"><span class="grow">{{t .N}}</span><b data-ms="{{.V}}">—</b></div>{{end}}
 <small class="muted">{{t "First byte includes server time. Paint and load are measured from navigation start."}}</small></div></details>{{end}}
 
-{{define "side-project"}}{{with .P}}<div class="side-project hue-{{.Hue}}" id="nav-project-{{.Key}}">
+{{define "side-project"}}{{with .P}}<div class="side-project hue-{{.Hue}}{{if not $.Pin}} is-pinned{{end}}" id="nav-project-{{.Key}}">
 <a href="/p/{{.Key}}/board"{{if and $.View.Quiet (same $.View.Project .Key)}} aria-current="page"{{end}}>{{if .HasLogo}}{{template "logo" .}}{{else}}<span class="pk" aria-hidden="true"></span>{{end}}<span class="cut">{{.Name}}</span>{{with .Open}}<b>{{.}}</b>{{end}}</a>
 <form data-do data-parts="side" method="post" action="/do/{{if $.Pin}}put{{else}}delete{{end}}/me/favorites/project/{{.Key}}">{{template "csrf" $.View}}
 {{$title := t "Unpin %s" .Name}}{{if $.Pin}}{{$title = t "Pin %s" .Name}}{{end}}
