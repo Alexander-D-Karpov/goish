@@ -63,7 +63,7 @@
 <a href="/ideas"{{if eq $on "ideas"}} aria-current="page"{{end}}>{{template "i" "idea"}}{{t "Ideas"}}</a>
 <a href="/favorites"{{if eq $on "favorites"}} aria-current="page"{{end}}>{{template "i" "star"}}{{t "Favorites"}}</a>
 <a href="/projects"{{if eq $on "projects"}} aria-current="page"{{end}}>{{template "i" "grid"}}{{t "Projects"}}</a>
-{{if .User.Chat}}<a href="/codex"{{if eq $on "codex"}} aria-current="page"{{end}}>{{template "i" "scan"}}Codex</a>{{end}}
+{{if .User.Chat}}{{template "codex-link" $on}}{{end}}
 {{if .User.Admin}}<a href="/admin"{{if eq $on "admin"}} aria-current="page"{{end}}>{{template "i" "gear"}}{{t "Admin"}}</a>{{end}}
 {{else}}<a href="/">{{template "i" "grid"}}{{t "Public projects"}}</a>{{end}}
 </nav>
@@ -73,12 +73,14 @@
 <button class="btn plain icon" type="button" data-theme-switch aria-label="{{t "Switch theme"}}">{{template "i" "moon"}}</button></div>
 </aside>{{end}}
 
+{{define "codex-link"}}<a href="/codex"{{if eq . "codex"}} aria-current="page"{{end}}>{{template "i" "scan"}}Codex</a>{{end}}
+
 {{define "tabbar"}}{{$on := on .Name}}{{if .User}}<nav class="tabbar" aria-label="{{t "Main"}}">
 <a href="/"{{if eq $on "plan"}} aria-current="page"{{end}}>{{template "i" "board"}}{{t "Plan"}}</a>
 <a href="/inbox"{{if eq $on "inbox"}} aria-current="page"{{end}}>{{template "i" "inbox"}}{{t "Inbox"}}</a>
 <a class="new" href="/new{{with .Project}}?project={{.Key}}{{end}}" data-modal>{{template "i" "plus"}}{{t "Create"}}</a>
 <a href="/ideas"{{if eq $on "ideas"}} aria-current="page"{{end}}>{{template "i" "idea"}}{{t "Ideas"}}</a>
-<a href="/search"{{if eq $on "search"}} aria-current="page"{{end}}>{{template "i" "search"}}{{t "Search"}}</a>
+{{if .User.Chat}}{{template "codex-link" $on}}{{else}}<a href="/search"{{if eq $on "search"}} aria-current="page"{{end}}>{{template "i" "search"}}{{t "Search"}}</a>{{end}}
 </nav>{{end}}{{end}}
 
 {{define "me"}}{{with .User}}<a class="who me menu only-m" href="/menu" aria-label="{{t "Projects and settings"}}"><img src="/avatar/{{.ID}}" alt="" width="30" height="30"></a>{{end}}{{end}}

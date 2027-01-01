@@ -374,7 +374,7 @@ func columnID(c service.Column) string {
 	return c.Group
 }
 
-var sections = map[string]string{"plan": "plan", "assigned": "plan", "issues": "plan", "inbox": "inbox", "notifications": "inbox", "held": "inbox", "ideas": "ideas", "idea": "ideas", "idea-convert": "ideas", "favorites": "favorites", "projects": "projects", "project-new": "projects", "chat": "codex", "codex": "codex", "settings": "settings", "token": "settings", "admin": "admin", "search": "search"}
+var sections = map[string]string{"plan": "plan", "assigned": "plan", "issues": "plan", "inbox": "inbox", "notifications": "inbox", "held": "inbox", "ideas": "ideas", "idea": "ideas", "idea-convert": "ideas", "favorites": "favorites", "projects": "projects", "project-new": "projects", "chat": "codex", "agent-runs": "codex", "codex": "codex", "settings": "settings", "token": "settings", "admin": "admin", "search": "search"}
 
 // section tells the navigation which entry a page belongs to.
 func section(page string) string { return sections[page] }

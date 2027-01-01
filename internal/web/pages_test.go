@@ -1,7 +1,10 @@
 package web
 
 import (
+	"html/template"
+	"strings"
 	"testing"
+	"time"
 
 	"go.akarpov.ru/goish/internal/service"
 )
@@ -18,5 +21,38 @@ func TestSelectedColumn(t *testing.T) {
 	d.Columns = d.Columns[:1]
 	if d.SelectedColumn("/?col=todo") != "backlog" {
 		t.Fatal("no visible column after filtering")
+	}
+}
+
+func TestMobileNavigation(t *testing.T) {
+	assets, err := loadAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := template.Must(template.New("").Funcs(functions("en", assets, time.Now)).ParseFS(templateFS, "templates/*.html"))
+	render := func(name string, v View) string {
+		t.Helper()
+		var html strings.Builder
+		if err := tmpl.ExecuteTemplate(&html, name, v); err != nil {
+			t.Fatal(err)
+		}
+		return html.String()
+	}
+	if render("tabbar", View{}) != "" {
+		t.Fatal("guest has private navigation")
+	}
+	for _, page := range []string{"chat", "agent-runs", "codex"} {
+		v := View{Name: page, User: &Person{Chat: true}}
+		bar := render("tabbar", v)
+		if !strings.Contains(bar, `href="/codex" aria-current="page"`) || strings.Contains(bar, `href="/search"`) || strings.Count(bar, "<a ") != 5 {
+			t.Errorf("%s: %s", page, bar)
+		}
+	}
+	if !strings.Contains(render("menu", View{User: &Person{Chat: true}}), `href="/search"`) {
+		t.Fatal("missing search in account menu")
+	}
+	bar := render("tabbar", View{Name: "search", User: &Person{}})
+	if strings.Contains(bar, `href="/codex"`) || !strings.Contains(bar, `href="/search" aria-current="page"`) {
+		t.Fatalf("no chat access: %s", bar)
 	}
 }
