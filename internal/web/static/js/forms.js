@@ -1,6 +1,7 @@
 // Forms work without scripts; here they stop reloading the page.
 import { $, $$, answer, Failure, make, open, shut, toast, t, api, choose, sure, refresh, reload, report, parse, later, icon, store } from "/js/core.js";
 import { current, pageParts } from "/js/live.js";
+import { prepareAssignees } from "/js/assignee.js";
 
 const pending = new WeakMap();
 
@@ -93,6 +94,7 @@ document.addEventListener("submit", async event => {
     }
   } catch (error) {
     if (!(error instanceof Failure)) console.error(error);
+    if (form.classList.contains("assignment")) form.reset();
     blame(form, error);
     if (error.code === "stale_version" || form.dataset.tick !== undefined) refresh(pageParts()).catch(() => {});
   } finally {
@@ -196,6 +198,7 @@ async function switchProject(select) {
   if (!dialog) return void (location.href = select.value);
   const next = await load(select.value, "modal");
   dialog.replaceChildren(...next.children);
+  prepareAssignees(dialog);
   const form = $("form", dialog);
   form.elements.title.value = words.title;
   form.elements.body.value = words.body;
@@ -247,6 +250,7 @@ async function follow(button, key) {
 }
 
 export function prepare(root = document) {
+  prepareAssignees(root);
   for (const form of $$("form[data-draft]", root)) {
     const field = form.elements.text || form.elements.body, draft = store.get("draft:" + form.dataset.draft);
     if (field && !field.value && draft) field.value = draft;

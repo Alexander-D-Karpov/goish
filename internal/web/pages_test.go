@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"go.akarpov.ru/goish/internal/db"
 	"go.akarpov.ru/goish/internal/service"
 )
 
@@ -54,5 +55,27 @@ func TestMobileNavigation(t *testing.T) {
 	bar := render("tabbar", View{Name: "search", User: &Person{}})
 	if strings.Contains(bar, `href="/codex"`) || !strings.Contains(bar, `href="/search" aria-current="page"`) {
 		t.Fatalf("no chat access: %s", bar)
+	}
+}
+
+func TestAssigneeOptions(t *testing.T) {
+	assets, err := loadAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := template.Must(template.New("").Funcs(functions("en", assets, time.Now)).ParseFS(templateFS, "templates/*.html"))
+	members := []db.ListMembersRow{{Login: "alex", Name: "Alex Smith", Role: "owner"}, {Login: "reader", Role: "reporter"}}
+	for _, tc := range []struct {
+		edit       bool
+		name, none string
+	}{{true, "assignee:null", ""}, {false, "assignee:o", "-"}} {
+		var html strings.Builder
+		if err := tmpl.ExecuteTemplate(&html, "assignee", map[string]any{"Members": members, "Selected": "alex", "Edit": tc.edit}); err != nil {
+			t.Fatal(err)
+		}
+		result := html.String()
+		if strings.Contains(result, "reader") || !strings.Contains(result, `data-name="Alex Smith" selected`) || !strings.Contains(result, `name="`+tc.name+`"`) || !strings.Contains(result, `<option value="`+tc.none+`">`) {
+			t.Errorf("wrong assignee choices: %s", result)
+		}
 	}
 }

@@ -2,6 +2,13 @@
 
 {{define "csrf"}}<input type="hidden" name="_csrf" value="{{.CSRF}}">{{end}}
 
+{{define "assignee"}}<div class="assignee">
+<select class="input" aria-label="{{t "Assignee"}}" name="{{if .Edit}}assignee:null{{else}}assignee:o{{end}}">
+<option value="{{if not .Edit}}-{{end}}">{{t "No assignee"}}</option>
+{{range .Members}}{{if ne .Role "reporter"}}<option value="{{.Login}}" data-id="{{.ID}}" data-name="{{.Name}}"{{if eq .Login $.Selected}} selected{{end}}>{{.Login}}</option>{{end}}{{end}}
+</select>
+</div>{{end}}
+
 {{define "who"}}{{if .ID}}<span class="who" title="{{.Name}}"><img src="/avatar/{{.ID}}" alt="" loading="lazy" width="22" height="22"></span>{{else}}<span class="who empty" title="{{t "No assignee"}}"></span>{{end}}{{end}}
 
 {{define "bot"}}<span class="who bot" title="{{.}}">C</span>{{end}}
