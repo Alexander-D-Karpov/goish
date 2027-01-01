@@ -153,7 +153,7 @@ func cyrillic(s string) bool {
 	return strings.IndexFunc(s, func(r rune) bool { return unicode.Is(unicode.Cyrillic, r) }) >= 0
 }
 
-// Markdown gives every prepared issue the same order of sections.
+// Markdown keeps implementation evidence in the analysis and describes the work on the card.
 func (d *Draft) Markdown() string {
 	names := []string{"Context and impact", "Steps to reproduce", "Scenario", "What happens", "What is expected", "Done when", "Open questions"}
 	if cyrillic(d.Title + d.Summary) {
@@ -176,6 +176,16 @@ func (d *Draft) Markdown() string {
 			}
 		}
 		return strings.TrimRight(l.String(), "\n")
+	}
+	if d.Type != TypeBug {
+		work, checks := "What to do", "How to verify"
+		if cyrillic(d.Title + d.Summary) {
+			work, checks = "Что сделать", "Как проверить"
+		}
+		section(work, list("-", d.Steps))
+		section(checks, list("-", d.Acceptance))
+		// The analysis keeps any questions for the author separately.
+		return b.String()
 	}
 	section(names[0], d.Impact)
 	section(names[1], list("1", d.Steps))

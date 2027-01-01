@@ -276,6 +276,17 @@ func TestT54Links(t *testing.T) {
 	if same := must(s.AddLink(t.Context(), a, y.Key, service.LinkInput{Kind: "related", Target: x.Key}))(t); same.ID != l.ID {
 		t.Fatal("one relation per pair expected")
 	}
+	for _, key := range []string{x.Key, y.Key} {
+		count := 0
+		for _, event := range must(s.Activity(t.Context(), a, key, 0, 20))(t) {
+			if event.Kind == "linked" {
+				count++
+			}
+		}
+		if count != 1 {
+			t.Fatalf("%s has %d link events, want one", key, count)
+		}
+	}
 	must(s.AddLink(t.Context(), a, x.Key, service.LinkInput{Kind: "blocks", Target: y.Key}))(t)
 	must(s.AddLink(t.Context(), a, y.Key, service.LinkInput{Kind: "blocks", Target: z.Key}))(t)
 	_, err := s.AddLink(t.Context(), a, z.Key, service.LinkInput{Kind: "blocks", Target: x.Key})

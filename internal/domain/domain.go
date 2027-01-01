@@ -47,8 +47,13 @@ var (
 	Severities  = []string{"minor", "major", "critical", "blocker"}
 	Resolutions = []string{"completed", "fixed", "duplicate", "declined", "cannot_reproduce"}
 	Confidence  = []string{"low", "medium", "high"}
-	Hues        = []string{"coral", "amber", "olive", "green", "teal", "blue", "indigo", "violet", "rose", "gray"}
-	IdeaStates  = []string{"new", "considering", "later", "done", "archived"}
+	Hues        = []string{
+		"coral", "ruby", "orange", "bronze", "amber", "olive",
+		"lime", "green", "mint", "teal", "cyan", "sky",
+		"blue", "navy", "indigo", "lavender", "violet", "plum",
+		"magenta", "rose", "slate", "gray",
+	}
+	IdeaStates = []string{"new", "considering", "later", "done", "archived"}
 
 	projectKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,11}$`)
 )

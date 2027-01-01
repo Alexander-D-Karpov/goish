@@ -75,8 +75,10 @@ func (tx *Tx) link(ctx context.Context, i, other db.Issue, in LinkInput) (db.Iss
 			return none, domain.Conflict("cycle", "These issues would block each other")
 		}
 	}
-	l, err := tx.Queries.AddLink(ctx, db.AddLinkParams{Kind: kind, FromID: from.ID, ToID: to.ID, Source: tx.actor.fieldSource(), Reason: in.Reason, CreatedBy: tx.actor.ID()})
-	if err != nil {
+	// A repeated suggestion can update the reason, but only the insert links the issues.
+	id := uuid.New()
+	l, err := tx.Queries.AddLink(ctx, db.AddLinkParams{ID: id, Kind: kind, FromID: from.ID, ToID: to.ID, Source: tx.actor.fieldSource(), Reason: in.Reason, CreatedBy: tx.actor.ID()})
+	if err != nil || l.ID != id {
 		return l, err
 	}
 	for _, e := range []db.Issue{i, other} {

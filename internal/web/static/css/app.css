@@ -32,19 +32,30 @@
 }
 :root[data-theme="light"] { color-scheme: light }
 :root[data-theme="dark"] { color-scheme: dark }
-.hue-coral { --h: 30 }
-.hue-amber { --h: 75 }
-.hue-olive { --h: 110 }
-.hue-green { --h: 150 }
-.hue-teal { --h: 195 }
-.hue-blue { --h: 240 }
-.hue-indigo { --h: 268 }
-.hue-violet { --h: 300 }
-.hue-rose { --h: 350 }
+.hue-coral { --h: 28; --p: light-dark(#ed6358, #ff8478) }
+.hue-ruby { --h: 10; --p: light-dark(#ad244c, #df426b) }
+.hue-orange { --h: 52; --p: light-dark(#e67510, #ff922f) }
+.hue-bronze { --h: 61; --p: light-dark(#87532f, #bc8254) }
+.hue-amber { --h: 84; --p: light-dark(#d4a000, #f4be34) }
+.hue-olive { --h: 110; --p: light-dark(#7f841c, #a6ad4b) }
+.hue-lime { --h: 127; --p: light-dark(#96c426, #b9e94c) }
+.hue-green { --h: 146; --p: light-dark(#239449, #45ba71) }
+.hue-mint { --h: 165; --p: light-dark(#4cc499, #7ce0ba) }
+.hue-teal { --h: 184; --p: light-dark(#007d79, #17ada4) }
+.hue-cyan { --h: 203; --p: light-dark(#00b3ce, #31d2ed) }
+.hue-sky { --h: 232; --p: light-dark(#49a2f5, #79c1fa) }
+.hue-blue { --h: 254; --p: light-dark(#236cd4, #418bf2) }
+.hue-navy { --h: 261; --p: light-dark(#303978, #626dac) }
+.hue-indigo { --h: 278; --p: light-dark(#6152e5, #857aff) }
+.hue-lavender { --h: 296; --p: light-dark(#ac8ded, #c8acff) }
+.hue-violet { --h: 305; --p: light-dark(#9031d0, #b464ee) }
+.hue-plum { --h: 326; --p: light-dark(#8b396e, #b76b99) }
+.hue-magenta { --h: 332; --p: light-dark(#cf2caf, #e553c9) }
+.hue-rose { --h: 352; --p: light-dark(#f076a8, #ff91bc) }
+.hue-slate { --h: 238; --p: light-dark(#607983, #93acb8) }
 [class*="hue-"] {
-  --p: light-dark(oklch(.64 .1 var(--h)), oklch(.65 .09 var(--h)));
-  --pb: light-dark(oklch(.935 .032 var(--h)), oklch(.31 .042 var(--h)));
-  --pi: light-dark(oklch(.44 .085 var(--h)), oklch(.83 .06 var(--h)));
+  --pb: light-dark(oklch(.94 .04 var(--h)), oklch(.31 .052 var(--h)));
+  --pi: light-dark(oklch(.405 .108 var(--h)), oklch(.85 .075 var(--h)));
 }
 .hue-gray { --p: var(--line-strong); --pb: var(--soft); --pi: var(--text) }
 
@@ -479,6 +490,7 @@ dialog.panel .panel-in { padding: 14px 20px 28px; display: flex; flex-direction:
 .code.copyable { text-align: left; cursor: copy; width: 100% }
 .pickable:has(input:checked) { background: var(--pb); border-color: var(--p); color: var(--pi) }
 .pickable:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
+.hues { max-width: 460px; gap: 6px }
 .hues label { cursor: pointer; padding: 4px; border-radius: 8px; border: 1px solid transparent; display: inline-flex }
 .hues .pk { width: 22px; height: 22px; border-radius: 6px }
 .hues label:has(input:checked) { border-color: var(--ink) }

@@ -52,7 +52,7 @@ with recursive walk (id) as (select sqlc.arg(start)::uuid union select i.duplica
 select exists (select 1 from walk where id = sqlc.arg(target)::uuid);
 
 -- name: AddLink :one
-insert into issue_links (kind, from_id, to_id, source, reason, created_by) values ($1, $2, $3, $4, $5, $6) on conflict (kind, from_id, to_id) do update set reason = case when excluded.reason = '' then issue_links.reason else excluded.reason end returning *;
+insert into issue_links (kind, from_id, to_id, source, reason, created_by, id) values ($1, $2, $3, $4, $5, $6, $7) on conflict (kind, from_id, to_id) do update set reason = case when excluded.reason = '' then issue_links.reason else excluded.reason end returning *;
 
 -- name: GetLink :one
 select * from issue_links where id = $1;

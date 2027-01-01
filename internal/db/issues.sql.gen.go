@@ -191,7 +191,7 @@ func (q *Queries) AddLabel(ctx context.Context, projectID uuid.UUID, issueID uui
 }
 
 const addLink = `-- name: AddLink :one
-insert into issue_links (kind, from_id, to_id, source, reason, created_by) values ($1, $2, $3, $4, $5, $6) on conflict (kind, from_id, to_id) do update set reason = case when excluded.reason = '' then issue_links.reason else excluded.reason end returning id, kind, from_id, to_id, source, reason, created_by, created_at
+insert into issue_links (kind, from_id, to_id, source, reason, created_by, id) values ($1, $2, $3, $4, $5, $6, $7) on conflict (kind, from_id, to_id) do update set reason = case when excluded.reason = '' then issue_links.reason else excluded.reason end returning id, kind, from_id, to_id, source, reason, created_by, created_at
 `
 
 type AddLinkParams struct {
@@ -201,6 +201,7 @@ type AddLinkParams struct {
 	Source    string     `json:"source"`
 	Reason    string     `json:"reason"`
 	CreatedBy *uuid.UUID `json:"created_by"`
+	ID        uuid.UUID  `json:"id"`
 }
 
 func (q *Queries) AddLink(ctx context.Context, arg AddLinkParams) (IssueLink, error) {
@@ -211,6 +212,7 @@ func (q *Queries) AddLink(ctx context.Context, arg AddLinkParams) (IssueLink, er
 		arg.Source,
 		arg.Reason,
 		arg.CreatedBy,
+		arg.ID,
 	)
 	var i IssueLink
 	err := row.Scan(

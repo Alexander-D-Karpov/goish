@@ -49,7 +49,30 @@ func face(name string, size float64) font.Face {
 	return f
 }
 
-var hueColors = map[string]color.RGBA{"coral": {197, 116, 96, 255}, "amber": {176, 136, 74, 255}, "olive": {139, 146, 84, 255}, "green": {92, 154, 112, 255}, "teal": {74, 153, 155, 255}, "blue": {91, 143, 187, 255}, "indigo": {121, 133, 195, 255}, "violet": {155, 124, 181, 255}, "rose": {190, 112, 146, 255}, "gray": {128, 135, 147, 255}}
+var hueColors = map[string]color.RGBA{
+	"coral":    {0xff, 0x84, 0x78, 255},
+	"ruby":     {0xdf, 0x42, 0x6b, 255},
+	"orange":   {0xff, 0x92, 0x2f, 255},
+	"bronze":   {0xbc, 0x82, 0x54, 255},
+	"amber":    {0xf4, 0xbe, 0x34, 255},
+	"olive":    {0xa6, 0xad, 0x4b, 255},
+	"lime":     {0xb9, 0xe9, 0x4c, 255},
+	"green":    {0x45, 0xba, 0x71, 255},
+	"mint":     {0x7c, 0xe0, 0xba, 255},
+	"teal":     {0x17, 0xad, 0xa4, 255},
+	"cyan":     {0x31, 0xd2, 0xed, 255},
+	"sky":      {0x79, 0xc1, 0xfa, 255},
+	"blue":     {0x41, 0x8b, 0xf2, 255},
+	"navy":     {0x62, 0x6d, 0xac, 255},
+	"indigo":   {0x85, 0x7a, 0xff, 255},
+	"lavender": {0xc8, 0xac, 0xff, 255},
+	"violet":   {0xb4, 0x64, 0xee, 255},
+	"plum":     {0xb7, 0x6b, 0x99, 255},
+	"magenta":  {0xe5, 0x53, 0xc9, 255},
+	"rose":     {0xff, 0x91, 0xbc, 255},
+	"slate":    {0x93, 0xac, 0xb8, 255},
+	"gray":     {0x93, 0x99, 0xa5, 255},
+}
 
 type picture struct {
 	Stub  string

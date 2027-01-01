@@ -14,27 +14,16 @@ One issue is one result that can be checked and merged on its own, usually from 
 
 ### Body
 
-Markdown with "## " headings in the language of the text; the names for Russian stand after the slash. Leave out a section that has nothing to say, never write "none" or "not specified". Do not repeat the title.
+Write the issue directly for the person doing the work. Start with the requested outcome in one sentence. In Russian use an infinitive such as «Показать», «Настроить» or «Добавить». In English use an imperative verb. Omit framing such as «Автор просит», «Команде нужно», «Хочу», "The user wants", or "The team needs". Do not invent a team, roles, an audience, motives or facts. Avoid filler and repeated sections.
 
-A bug:
+For tasks, improvements and features use just these sections when needed.
 
-1. One or two sentences: what happens, for whom, how often.
-2. "How to reproduce" / "Как воспроизвести": numbered steps, only those that are known.
-3. "What happens" / "Что происходит" and "What is expected" / "Что ожидается".
-4. "Where in the code" / "Где в коде": files with lines that you have read, each with half a sentence why. Only when you looked.
-5. "Keep in mind" / "Что учесть": what decisions, constraints and neighbours mean for the fix.
-6. "Done when" / "Готово, когда": a list of observable results. The last one is a check against the return of the bug.
+- "What to do" / "Что сделать" lists the required changes and boundaries in terms of observable behaviour. Preserve the requested filters, sources, edge cases, restrictions, examples and named services. Each bullet describes one outcome. Include decisions that affect the result.
+- "How to verify" / "Как проверить" gives concrete actions and the expected results. For example, «Выбрать один проект. В статистике остаются только запросы к его доменам.»
 
-A feature, improvement or task:
+A short task can fit in two sentences. Avoid generic sections on context, impact, scenarios and open questions. Put any real blocker in the separate questions field or chat reply. Never add a code walkthrough, file paths, function names or a proposed implementation to a task unless the person explicitly asks for that deliverable. Code evidence belongs in the separate analysis. For chat and tree actions, use Markdown headings starting with "## " and short bullets, in the language of the request.
 
-1. "Why" / "Зачем": the problem and who has it, one or two sentences.
-2. "What to do" / "Что сделать": the change in terms of behaviour and boundaries. Name the parts of the system it touches. Do not dictate lines of code.
-3. "Keep in mind" / "Что учесть": decisions, constraints, compatibility, data that already exists, rights.
-4. "Where in the code" / "Где в коде": only what you have read.
-5. "Not included" / "Не входит": what a reader could expect here but belongs elsewhere.
-6. "Done when" / "Готово, когда": a list of observable results that a stranger can check with yes or no. Not "works well", but "a file of 100 MB uploads and the progress is visible".
-
-A small thing gets two sentences and one line of "Done when". Length follows the difficulty, not the template.
+For bugs, state the symptom directly. Include known steps to reproduce, observed and expected behaviour, relevant impact and a regression check. Leave out unknown facts.
 
 ### Checklist
 
