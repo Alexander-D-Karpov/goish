@@ -138,6 +138,16 @@ func (s *Service) ChangeCodex(ctx context.Context, a *Actor, action string, chan
 		if c.DailyRuns < 1 || c.DailyTokens < 1000 {
 			return domain.Invalid("daily_runs", "Set a positive daily limit")
 		}
+		if was.DailyTokens != c.DailyTokens {
+			limits, err := budgets(ctx, tx.Queries, was.DailyTokens)
+			if err != nil {
+				return err
+			}
+			limits[s.now().UTC().Format(time.DateOnly)] = c.DailyTokens
+			if err = tx.SetSetting(ctx, budgetKey, raw(limits)); err != nil {
+				return err
+			}
+		}
 		if err = tx.SetSetting(ctx, "codex", raw(c)); err != nil {
 			return err
 		}

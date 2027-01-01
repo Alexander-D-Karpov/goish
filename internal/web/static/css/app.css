@@ -510,8 +510,8 @@ body[data-page="chat"] { min-height: 0; height: 100dvh; overflow: hidden }
   .chat-head .menu { top: 10px }
   .chat-head .new-chat { padding-inline: 8px; font-size: 13px }
   .chat-head .menu-list { max-width: calc(100vw - 80px) }
-  [data-page="chat"] .tabs { justify-content: space-between; gap: 12px }
-  [data-page="chat"] .tabs a { font-size: 13px; padding-block: 9px; white-space: normal; text-align: center; align-content: center; line-height: 1.2 }
+  :is([data-page="chat"], [data-page="codex"], [data-page="agent-runs"]) .tabs { justify-content: space-between; gap: 12px }
+  :is([data-page="chat"], [data-page="codex"], [data-page="agent-runs"]) .tabs a { font-size: 13px; padding-block: 9px; white-space: normal; text-align: center; align-content: center; line-height: 1.2 }
   .talk { --gutter: 12px; padding-bottom: 8px }
   .talk .theirs > .bot { display: none }
   .talk .mine { max-width: 92% }
@@ -688,4 +688,64 @@ summary { cursor: pointer }
 @media (max-width: 400px) {
   .issue-toolbar .btn.icon, .issue-toolbar .btn.brief-button, .issue-toolbar .btn.finish-button { width: 36px }
   .issue-toolbar .stub, .issue-toolbar .tag { max-width: 23vw; overflow: hidden; text-overflow: ellipsis }
+}
+
+/* Codex usage and live account state */
+.codex-setup { container-type: inline-size; width: 100%; max-width: 1140px; margin-inline: auto; padding-top: 22px; gap: 24px }
+.usage-head, .usage-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px }
+.usage-head h2 { margin-right: auto }
+.usage-dates[open] { flex-basis: 100% }
+.usage-dates[open] .i-down { transform: rotate(180deg) }
+.usage-dates[open] form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-top: 10px }
+.usage-dates input { min-width: 0; max-width: 100% }
+.usage-pair, .codex-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.usage-card { display: flex; flex-direction: column; gap: 10px; --meter: var(--accent) }
+.account-usage { --meter: var(--ok) }
+.usage-line { justify-content: space-between; color: var(--text) }
+.usage-line :is(h3, strong, b) { color: var(--ink) }
+.usage-line strong { font-size: 18px }
+.usage-card .usage-line:has(.usage-percent) { min-height: 27px }
+.usage-line .usage-percent { color: var(--meter); font-size: 22px; line-height: 1.15 }
+.usage progress { appearance: none; border: 0; border-radius: 8px; overflow: hidden; height: 8px; width: 100%; background: var(--soft); accent-color: var(--meter) }
+.usage progress::-webkit-progress-bar { background: var(--soft) }
+.usage progress::-webkit-progress-value { background: var(--meter); border-radius: 8px }
+.usage progress::-moz-progress-bar { background: var(--meter); border-radius: 8px }
+.usage-trend { max-height: 290px; overflow-y: auto; --meter: var(--accent) }
+.usage-trend th { position: sticky; top: 0; background: var(--surface) }
+.usage-trend progress { display: block; height: 4px; margin-top: 3px }
+.usage-trend td:last-child { --meter: var(--ok) }
+.usage-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.usage-counts > div { display: flex; flex-direction: column; gap: 2px }
+.usage-counts b { font-size: 21px }
+.usage-summary > :is(details, p) { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px }
+.usage-breakdown summary { font-weight: 500; cursor: pointer }
+.usage-breakdown table { font-variant-numeric: tabular-nums; width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px }
+.usage-breakdown :is(th, td) { text-align: right; padding: 5px 0 5px 8px }
+.usage-breakdown :is(th, td):first-child { text-align: left; padding-left: 0 }
+.usage-breakdown th { font-weight: 400; color: var(--muted) }
+.live-queue { display: grid; align-items: center; grid-template-columns: auto 1fr; gap: 12px 32px; padding: 0 16px }
+.live-queue .usage-counts b { font-size: 17px }
+.codex-options { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 24px; border-top: 1px solid var(--line); padding-top: 22px }
+.codex-options .props { grid-template-columns: 112px minmax(0, 1fr) }
+@container (max-width: 800px) {
+  .codex-options, .live-queue { grid-template-columns: minmax(0, 1fr) }
+  .codex-options .form { max-width: none }
+  .live-queue { padding-inline: 0 }
+}
+@container (max-width: 640px) {
+  .usage-pair { grid-template-columns: minmax(0, 1fr) }
+  .usage-head h2 { flex-basis: 100% }
+  .usage-head .seg { display: grid; grid-template-columns: repeat(4, auto); width: 100% }
+  .usage-head .seg > * { padding-inline: 3px; justify-content: center; font-size: 13px }
+  .usage-dates form { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .usage-dates button { grid-column: 1 / -1 }
+  .usage-counts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .usage .box { padding: 12px }
+}
+@container (max-width: 360px) {
+  .usage-breakdown table { font-size: 12px }
+  .usage-trend table { font-size: 11px }
+  .usage-breakdown :is(th, td) { padding-left: 4px }
+  .usage-dates form, .codex-options .two { grid-template-columns: minmax(0, 1fr) }
+  .usage-head .seg > * { font-size: 12px }
 }

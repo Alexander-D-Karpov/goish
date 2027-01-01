@@ -60,4 +60,15 @@ document.addEventListener("click", async event => {
   }
 });
 
+// Keep a partially edited date range intact during the live queue refresh.
+document.addEventListener("input", event => {
+  const picker = event.target.closest(".usage-dates");
+  if (!picker) return;
+  picker.dataset.busy = "";
+  if (event.target.name !== "from") return;
+  const end = event.target.form.elements.to;
+  end.min = event.target.value;
+  if (end.value < end.min) end.value = end.min;
+});
+
 setInterval(() => login || document.hidden || refresh("state").catch(() => {}), 15000);

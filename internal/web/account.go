@@ -329,14 +329,23 @@ func (p *page) codexSetup() error {
 	if err != nil {
 		return err
 	}
+	usage, err := p.web.svc.CodexUsage(p.ctx(), p.actor, p.query("period"), p.query("from"), p.query("to"))
+	if err != nil {
+		return err
+	}
+	if o.Online {
+		checked := p.web.now().UTC()
+		o.Settings.CheckedAt = &checked
+	}
 	jobs, err := p.web.svc.Queries().ListFailedJobs(p.ctx())
 	if err != nil {
 		return err
 	}
 	return p.render("codex", p.t("Connection and limits"), struct {
 		codex.Overview
-		Jobs []db.Job
-	}{o, jobs})
+		Usage service.Usage
+		Jobs  []db.Job
+	}{o, usage, jobs})
 }
 
 func (p *page) admin() error {

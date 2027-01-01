@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -108,6 +109,39 @@ func functions(lang string, assets *Assets, now func() time.Time) template.FuncM
 		"has":     func(l []string, v string) bool { return slices.Contains(l, v) },
 		"join":    strings.Join,
 		"grouped": grouped,
+		"usagePercent": func(used, budget int64) string {
+			if budget <= 0 {
+				return "—"
+			}
+			ratio := 100 * float64(used) / float64(budget)
+			v := strings.TrimRight(strings.TrimRight(strconv.FormatFloat(ratio, 'f', 2, 64), "0"), ".")
+			if used > 0 && v == "0" {
+				v = "<0.01"
+			}
+			if lang == "ru" {
+				v = strings.Replace(v, ".", ",", 1)
+			}
+			return v + "%"
+		},
+		"shortDate": func(day string) string {
+			dt, err := time.Parse(time.DateOnly, day)
+			if err != nil || lang != "ru" {
+				return day
+			}
+			return dt.Format("02.01.2006")
+		},
+		"windowLabel": func(m int64) string {
+			switch {
+			case m <= 0:
+				return t("Current window")
+			case m%1440 == 0:
+				return i18n.N(lang, "%d day|%d days", int(m/1440))
+			case m%60 == 0:
+				return t("%d hours", m/60)
+			default:
+				return t("%d minutes", m)
+			}
+		},
 		"lower":   strings.ToLower,
 		"initial": initial,
 		"text":    text,
