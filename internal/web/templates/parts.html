@@ -11,7 +11,7 @@
 
 {{define "who"}}{{if .ID}}<span class="who" title="{{.Name}}"><img src="/avatar/{{.ID}}" alt="" loading="lazy" width="22" height="22"></span>{{else}}<span class="who empty" title="{{t "No assignee"}}"></span>{{end}}{{end}}
 
-{{define "bot"}}<span class="who bot" title="{{.}}">C</span>{{end}}
+{{define "bot"}}<span class="who bot" title="{{.}}">{{if eq (lower .) "codex"}}<img src="{{asset "img/codex.svg"}}" alt="Codex" width="22" height="22">{{else}}{{initial .}}{{end}}</span>{{end}}
 
 {{define "stub"}}<a class="stub hue-{{.Hue}}" href="/i/{{.Key}}">{{.Key}}</a>{{end}}
 

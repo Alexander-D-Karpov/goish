@@ -513,7 +513,8 @@ body[data-page="chat"] { min-height: 0; height: 100dvh; overflow: hidden }
   :is([data-page="chat"], [data-page="codex"], [data-page="agent-runs"]) .tabs { justify-content: space-between; gap: 12px }
   :is([data-page="chat"], [data-page="codex"], [data-page="agent-runs"]) .tabs a { font-size: 13px; padding-block: 9px; white-space: normal; text-align: center; align-content: center; line-height: 1.2 }
   .talk { --gutter: 12px; padding-bottom: 8px }
-  .talk .theirs > .bot { display: none }
+  .talk .theirs { gap: 8px }
+  .talk .theirs > .bot { width: 18px; height: 18px; margin-top: 2px }
   .talk .mine { max-width: 92% }
   .talk .write textarea { max-height: min(112px, 24dvh) }
   [data-page="chat"].typing .tabbar { display: none }
