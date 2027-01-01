@@ -782,3 +782,7 @@ summary { cursor: pointer }
 .commit-list li { display:flex; gap:10px; align-items:flex-start; padding:10px 0; line-height:1.4 }
 .commit-list li + li { border-top:1px solid var(--line) }
 .commit-list small { display:block; margin-top:4px }
+
+.move-picker { width:fit-content; max-width:100% }
+.move-picker > .btn, .move-picker .item { min-height:44px }
+.move-picker > .menu-list { width:min(290px, calc(100vw - 56px)); max-height:50dvh; overflow:auto }
