@@ -19,7 +19,7 @@
 
 {{define "filter"}}<details class="menu-box end"><summary class="btn"{{if .Data.Filter.Active}} aria-pressed="true"{{end}}>{{template "i" "filter"}}<span class="wide">{{t "Filter"}}</span><span class="sr">{{t "Filter"}}</span></summary><div class="menu-list">{{template "filter-form" .}}</div></details>{{end}}
 
-{{define "plan"}}<header class="bar"><h1>{{t "My plan"}}</h1>{{template "scope" .}}<span class="grow"></span>{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
+{{define "plan"}}<header class="bar plan-head"><h1>{{t "My plan"}}</h1>{{template "scope" .}}<span class="grow"></span>{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
 {{template "plan/sub" .}}
 {{template "column-tabs" (dict "Data" .Data "Page" .)}}
 {{template "plan/board" .}}{{end}}
@@ -33,7 +33,7 @@
 {{define "plan/board"}}{{template "board" (dict "Data" .Data "Page" .)}}{{end}}
 {{define "plan/tabs"}}{{template "column-tabs" (dict "Data" .Data "Page" .)}}{{end}}
 
-{{define "assigned"}}<header class="bar"><h1>{{t "My plan"}}</h1><div class="seg" role="group" aria-label="{{t "Scope"}}"><a href="/">{{t "My plan"}}</a><a href="/assigned" aria-current="page">{{t "Assigned to me"}}</a><a href="/all">{{t "All projects"}}</a></div><span class="grow"></span>{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
+{{define "assigned"}}<header class="bar plan-head"><h1>{{t "My plan"}}</h1><div class="seg" role="group" aria-label="{{t "Scope"}}"><a href="/">{{t "My plan"}}</a><a href="/assigned" aria-current="page">{{t "Assigned to me"}}</a><a href="/all">{{t "All projects"}}</a></div><span class="grow"></span>{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
 <div class="sub"><div class="seg" role="group" aria-label="{{t "Quick filters"}}">{{$s := .Data.Filter.Slice}}
 <a href="/assigned"{{if and (not $s) (not .Data.Filter.Due)}} aria-current="true"{{end}}>{{t "All"}}</a>
 <a href="/assigned?slice=today"{{if eq $s "today"}} aria-current="true"{{end}}>{{t "Today and overdue"}}</a>

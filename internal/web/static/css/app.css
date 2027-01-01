@@ -616,6 +616,12 @@ summary { cursor: pointer }
 @media (max-width: 719px) {
   .main > .issue-toolbar > .grow { display: block; min-width: 0 }
   .issue-toolbar { padding-inline: 8px; gap: 3px }
+  .bar.plan-head { padding-right: 16px }
+  .plan-head h1 { flex: 1 }
+  .plan-head .menu-box { margin-right: 44px }
+  .plan-head > .seg { order: 1; flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1.55fr 1.25fr }
+  .plan-head > .seg a { justify-content: center; padding: 3px; white-space: normal; text-align: center; line-height: 1.2; font-size: 13px }
+  .issue-toolbar .btn.comment-login { width: auto; padding-inline: 12px }
   .issue-toolbar .btn { width: 38px; height: 40px; padding: 0 }
   .finish-button span { display: none }
   .project-hero .project-logo { width: 50px; height: 50px }
