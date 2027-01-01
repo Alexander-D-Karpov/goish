@@ -60,7 +60,7 @@ async function patch(id) {
   if (work) work.textContent = place.work;
   const next = parse(place.html).firstElementChild, list = $(".cards", column(place.column));
   if (!list) return void old?.remove();
-  if (old && was === place.column && old.dataset.version === next.dataset.version && settled(old, place.order)) return;
+  if (old && was === place.column && old.isEqualNode(next) && settled(old, place.order)) return;
   old?.remove();
   const at = place.order.indexOf(id);
   const after = place.order.slice(at + 1).map(o => document.getElementById(`card-${o}`)).find(n => n && list.contains(n));

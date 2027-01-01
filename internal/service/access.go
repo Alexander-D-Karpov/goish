@@ -303,3 +303,17 @@ func (s *Service) Allowed(ctx context.Context, a *Actor, key string, p Perm) (Ac
 	}
 	return x, x.check(p)
 }
+
+// CanReadEvents enforces per-project token scopes on both live transports.
+func (a *Actor) CanReadEvents(id uuid.UUID, kind string) bool {
+	if !a.allows(ScopeIssuesRead, &id) {
+		return false
+	}
+	switch kind {
+	case "memory":
+		return a.allows(ScopeMemoryRead, &id)
+	case "agent":
+		return a.allows(ScopeAnalysisRead, &id)
+	}
+	return true
+}

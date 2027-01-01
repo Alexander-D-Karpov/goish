@@ -143,7 +143,7 @@ func (tx *Tx) createProject(ctx context.Context, in CreateProject) (ProjectView,
 	if err := tx.audit(ctx, "project.create", p.Key, &p.ID, nil); err != nil {
 		return ProjectView{}, err
 	}
-	return projectView(Access{Project: p, Role: domain.RoleOwner}), nil
+	return projectView(Access{Project: p, Role: domain.RoleOwner}), tx.projectEvent(ctx, "project", p)
 }
 
 var developmentStatuses = []struct{ name, group, hue string }{

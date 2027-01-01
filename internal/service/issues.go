@@ -716,11 +716,21 @@ func (s *Service) Favorite(ctx context.Context, a *Actor, kind, ref string, on b
 	default:
 		return domain.ErrNotFound
 	}
-	if on {
-		return translate(s.q.AddFavorite(ctx, a.User.ID, kind, target))
-	}
-	_, err := s.q.RemoveFavorite(ctx, a.User.ID, kind, target)
-	return translate(err)
+	return s.tx(ctx, a, func(tx *Tx) error {
+		if on {
+			if err := tx.AddFavorite(ctx, a.User.ID, kind, target); err != nil {
+				return err
+			}
+		} else if _, err := tx.RemoveFavorite(ctx, a.User.ID, kind, target); err != nil {
+			return err
+		}
+		return tx.personalEvent(ctx)
+	})
+}
+
+func (tx *Tx) personalEvent(ctx context.Context) error {
+	_, err := tx.AddOutbox(ctx, db.AddOutboxParams{Kind: "personal", UserID: tx.actor.ID(), Data: raw(map[string]any{})})
+	return err
 }
 
 func (s *Service) Follow(ctx context.Context, a *Actor, ref string, on bool) error {

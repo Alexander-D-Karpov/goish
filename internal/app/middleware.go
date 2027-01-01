@@ -89,7 +89,7 @@ func (a *App) record(rec *recorder, r *http.Request, id string, took time.Durati
 	}
 	status := max(rec.status, http.StatusOK)
 	metrics.Requests.WithLabelValues(route, method(r.Method), metrics.Class(status)).Inc()
-	if route != "/api/v1/events" {
+	if route != "/api/v1/events" && route != "/api/v1/events/ws" {
 		metrics.Duration.WithLabelValues(route, method(r.Method)).Observe(took.Seconds())
 	}
 	if route == "/livez" || route == "/readyz" || strings.HasPrefix(route, "/assets") {

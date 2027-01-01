@@ -209,8 +209,11 @@ prepare();
 document.documentElement.classList.add("js");
 const extra = { plan: "board", "project-board": "board", chat: "chat", codex: "codex", settings: "account", token: "account", secret: "account" }[page];
 const modules = { board: () => import("/js/board.js"), chat: () => import("/js/chat.js"), codex: () => import("/js/codex.js"), account: () => import("/js/account.js") };
-if (extra) modules[extra]();
-if (user || $("#part-board, [data-issue], #part-list")) connect();
+const beginLive = () => {
+  if (user || ["catalog","project-public","project-board","project-issues","roadmap","release","releases","issue","epic","search"].includes(page) || $("#part-board, [data-issue], #part-list")) connect();
+};
+if (extra) modules[extra]().then(beginLive);
+else beginLive();
 if (location.hash.startsWith("#c-")) document.getElementById(location.hash.slice(1))?.classList.add("flash");
 if (current() && !user) $$("form[data-do]").forEach(f => f.remove());
 if (user && "serviceWorker" in navigator && document.body.dataset.push) navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -256,7 +259,7 @@ if (page === "notifications" && "IntersectionObserver" in window) {
     for (const id of ids) seen.add(String(id));
     try {
       await api("POST", "/notifications/read", { ids });
-      await refresh("list,tabs,side");
+      await refresh("list,tabs,side,top");
     } catch (error) {
       for (const id of ids) seen.delete(String(id));
       report(error);
@@ -273,8 +276,6 @@ if (page === "notifications" && "IntersectionObserver" in window) {
     observer.disconnect();
     visible.clear();
     for (const node of $$('a[data-read]:not([data-read=""])')) observer.observe(node);
-    const all = $('header form[action$="/notifications/read"]');
-    if (all && !$('#part-tabs .num')) all.hidden = true;
   }
   document.addEventListener("patched", watchNotices);
   document.addEventListener("visibilitychange", mark);

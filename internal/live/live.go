@@ -13,9 +13,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"go.akarpov.ru/goish/internal/authn"
 
 	"go.akarpov.ru/goish/internal/db"
 	"go.akarpov.ru/goish/internal/domain"
@@ -196,7 +198,7 @@ func (h *Hub) sees(ctx context.Context, a *service.Actor, e db.Outbox) bool {
 	if e.Kind == "access" {
 		return e.UserID == nil || (a.User != nil && a.User.ID == *e.UserID)
 	}
-	if a.Grant != nil && !a.Grant.Covers(*e.ProjectID) {
+	if !a.CanReadEvents(*e.ProjectID, e.Kind) {
 		return false
 	}
 	au, err := h.audience(ctx, *e.ProjectID)
@@ -236,6 +238,10 @@ type message struct {
 }
 
 func describe(e db.Outbox) []byte {
+	// Losing access must refresh a page without revealing private project identifiers.
+	if e.Kind == "access" {
+		return []byte(`{"kind":"access"}`)
+	}
 	var d struct{ Change, Thread, Message string }
 	_ = json.Unmarshal(e.Data, &d)
 	b, _ := json.Marshal(message{e.Kind, d.Change, e.IssueID, e.IdeaID, e.ProjectID, e.Version, d.Thread, d.Message})
@@ -272,6 +278,10 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, a *service.Actor) er
 	if !a.Can(service.ScopeIssuesRead) {
 		return domain.ErrForbidden
 	}
+	socket := r.URL.Path == "/api/v1/events/ws"
+	if socket && r.Header.Get("Origin") != h.svc.BaseURL() {
+		return domain.ErrForbidden
+	}
 	out := http.NewResponseController(w)
 	c := &client{actor: a, out: make(chan db.Outbox, queue), drop: make(chan struct{})}
 	if !h.join(c) {
@@ -284,12 +294,72 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, a *service.Actor) er
 		h.mu.Unlock()
 		metrics.Streams.Dec()
 	}()
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Accel-Buffering", "no")
-	_ = out.SetWriteDeadline(time.Time{})
-	sent, err := h.catchUp(w, r, a)
-	if err != nil || out.Flush() != nil {
+	ctx := r.Context()
+	var conn *websocket.Conn
+	if socket {
+		var err error
+		conn, err = websocket.Accept(w, r, nil)
+		if err != nil {
+			return nil
+		}
+		defer conn.CloseNow()
+		conn.SetReadLimit(1024)
+		ctx = conn.CloseRead(ctx)
+	} else {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Accel-Buffering", "no")
+		_ = out.SetWriteDeadline(time.Time{})
+		if _, err := fmt.Fprint(w, "retry: 2000\n\n"); err != nil {
+			return nil
+		}
+	}
+	valid := func() bool {
+		if session := authn.Session(ctx); session != nil {
+			row, err := h.svc.Queries().GetSession(ctx, session.TokenHash)
+			return err == nil && a.User != nil && row.User.ID == a.User.ID
+		}
+		if secret, ok := authn.Bearer(r); ok {
+			row, err := h.svc.Queries().GetTokenBySecret(ctx, service.Hash(secret))
+			return err == nil && a.User != nil && row.User.ID == a.User.ID
+		}
+		return true
+	}
+	emit := func(id int64, data []byte) error {
+		if !valid() {
+			return domain.ErrUnauthorized
+		}
+		if socket {
+			limit, cancel := context.WithTimeout(ctx, 5*time.Second)
+			defer cancel()
+			if data == nil {
+				return conn.Ping(limit)
+			}
+			frame, _ := json.Marshal(struct {
+				Seq   string          `json:"seq"`
+				Event json.RawMessage `json:"event"`
+			}{strconv.FormatInt(id, 10), data})
+			return conn.Write(limit, websocket.MessageText, frame)
+		}
+		_ = out.SetWriteDeadline(time.Now().Add(8 * time.Second))
+		defer func() { _ = out.SetWriteDeadline(time.Time{}) }()
+		var err error
+		if data == nil {
+			_, err = fmt.Fprint(w, ": ping\n\n")
+		} else {
+			_, err = fmt.Fprintf(w, "id: %d\ndata: %s\n\n", id, data)
+		}
+		if err != nil {
+			return err
+		}
+		return out.Flush()
+	}
+	cursor := r.Header.Get("Last-Event-ID")
+	if cursor == "" {
+		cursor = r.URL.Query().Get("since")
+	}
+	sent, err := h.catchUp(ctx, cursor, a, emit)
+	if err != nil {
 		return nil
 	}
 	alive := time.NewTicker(keepAlive)
@@ -303,10 +373,13 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, a *service.Actor) er
 				continue
 			}
 			sent = *e.Seq
-			_, err = fmt.Fprintf(w, "id: %d\ndata: %s\n\n", sent, describe(e))
+			if !h.visible(ctx, a, e) {
+				continue
+			}
+			err = emit(sent, describe(e))
 		case <-alive.C:
-			_, err = fmt.Fprint(w, ": ping\n\n")
-		case <-r.Context().Done():
+			err = emit(sent, nil)
+		case <-ctx.Done():
 			return nil
 		case <-c.drop:
 			return nil
@@ -315,46 +388,61 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, a *service.Actor) er
 		case <-life.C:
 			return nil
 		}
-		if err != nil || out.Flush() != nil {
+		if err != nil {
 			return nil
 		}
 	}
 }
 
-// catchUp repeats missed events or asks the page to reload its data.
-func (h *Hub) catchUp(w http.ResponseWriter, r *http.Request, a *service.Actor) (int64, error) {
+// Recheck access at delivery, including replay and events queued before a revocation.
+func (h *Hub) visible(ctx context.Context, a *service.Actor, e db.Outbox) bool {
+	if !h.sees(ctx, a, e) {
+		return false
+	}
+	if e.Kind == "access" || e.ProjectID == nil {
+		return true
+	}
+	var ok bool
+	err := h.pool.QueryRow(ctx, `select exists(select 1 from projects p
+ left join members m on m.project_id=p.id and m.user_id=$2
+ left join project_bans b on b.project_id=p.id and b.user_id=$2
+ left join issues i on i.id=$3 and i.project_id=p.id
+ where p.id=$1 and (p.owner_id=$2 or (b.user_id is null and m.role in ('member','maintainer'))
+ or (p.visibility='public' and $4 not in ('memory','agent')))
+ and ($3::uuid is null or (i.id is not null and i.hidden_at is null and (i.intake='accepted' or i.author_id=$2 or p.owner_id=$2 or (b.user_id is null and m.role='maintainer')))))`, e.ProjectID, a.ID(), e.IssueID, e.Kind).Scan(&ok)
+	return err == nil && ok
+}
+
+// catchUp uses the same cursor across WebSocket, EventSource and transport switches.
+func (h *Hub) catchUp(ctx context.Context, cursor string, a *service.Actor, emit func(int64, []byte) error) (int64, error) {
 	q := h.svc.Queries()
-	last, err := q.LastSeq(r.Context())
+	last, err := q.LastSeq(ctx)
 	if err != nil {
 		return 0, err
 	}
-	from, perr := strconv.ParseInt(r.Header.Get("Last-Event-ID"), 10, 64)
-	if perr != nil {
-		_, err = fmt.Fprintf(w, "retry: 2000\nid: %d\ndata: {\"kind\":\"ready\"}\n\n", last)
-		return last, err
+	from, perr := strconv.ParseInt(cursor, 10, 64)
+	if cursor == "" {
+		return last, emit(last, []byte(`{"kind":"ready"}`))
 	}
-	first, err := q.FirstSeq(r.Context())
+	first, err := q.FirstSeq(ctx)
 	if err != nil {
 		return 0, err
 	}
-	rows, err := q.EventsAfter(r.Context(), &from, batch)
+	rows, err := q.EventsAfter(ctx, &from, batch)
 	if err != nil {
 		return 0, err
 	}
-	if from > last || (first > 0 && from < first-1) || len(rows) == batch {
-		_, err = fmt.Fprintf(w, "retry: 2000\nid: %d\ndata: {\"kind\":\"reset\"}\n\n", last)
-		return last, err
-	}
-	if _, err := fmt.Fprint(w, "retry: 2000\n\n"); err != nil {
-		return 0, err
+	if perr != nil || from > last || (first > 0 && from < first-1) || len(rows) == batch {
+		return last, emit(last, []byte(`{"kind":"reset"}`))
 	}
 	for _, e := range rows {
 		from = *e.Seq
-		if h.sees(r.Context(), a, e) {
-			if _, err := fmt.Fprintf(w, "id: %d\ndata: %s\n\n", *e.Seq, describe(e)); err != nil {
+		if h.visible(ctx, a, e) {
+			if err := emit(from, describe(e)); err != nil {
 				return from, err
 			}
 		}
 	}
-	return from, nil
+	last = max(last, from)
+	return last, emit(last, []byte(`{"kind":"ready"}`))
 }

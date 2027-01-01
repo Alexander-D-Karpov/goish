@@ -740,6 +740,7 @@ func (a *API) streams() {
 	a.mux.HandleFunc("POST /api/v1/files", a.upload)
 	a.mux.HandleFunc("GET /api/v1/files/{id}", func(w http.ResponseWriter, r *http.Request) { a.Download(w, r) })
 	a.mux.HandleFunc("GET /api/v1/events", a.events)
+	a.mux.HandleFunc("GET /api/v1/events/ws", a.events)
 	a.mux.HandleFunc("GET /api/v1/openapi.json", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "public, max-age=300")

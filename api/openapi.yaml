@@ -5713,6 +5713,15 @@ paths:
       summary: Live updates as server-sent events
       tags:
         - events
+  /events/ws:
+    get:
+      operationId: getEventsSocket
+      responses:
+        "101":
+          description: A sequence cursor and an event in each JSON frame
+      summary: Live updates over a same-origin WebSocket with an optional since cursor
+      tags:
+        - events
   /files:
     post:
       operationId: postFiles

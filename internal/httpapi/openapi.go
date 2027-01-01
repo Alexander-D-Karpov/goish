@@ -71,6 +71,7 @@ func (a *API) Contract() (object, *schema.Set) {
 		"requestBody": object{"content": object{"multipart/form-data": object{"schema": object{"type": "object", "required": []string{"file"}, "properties": object{"file": object{"type": "string", "format": "binary"}}}}}},
 		"responses":   object{"201": object{"description": "Success", "content": object{"application/json": object{"schema": set.Ref(reflect.TypeFor[service.FileView]())}}}}}}
 	paths["/files/{id}"].(object)["get"] = object{"summary": "Download a file", "operationId": "getFile", "tags": []string{"files"}, "parameters": []object{{"name": "id", "in": "path", "required": true, "schema": object{"type": "string"}}}, "responses": object{"200": object{"description": "Success", "content": binary}}}
+	paths["/events/ws"] = object{"get": object{"summary": "Live updates over a same-origin WebSocket with an optional since cursor", "operationId": "getEventsSocket", "tags": []string{"events"}, "responses": object{"101": object{"description": "A sequence cursor and an event in each JSON frame"}}}}
 	paths["/events"] = object{"get": object{"summary": "Live updates as server-sent events", "operationId": "getEvents", "tags": []string{"events"}, "responses": object{"200": object{"description": "Kinds, IDs and versions only", "content": object{"text/event-stream": object{"schema": object{"type": "string"}}}}}}}
 	doc := object{
 		"openapi": "3.1.0",

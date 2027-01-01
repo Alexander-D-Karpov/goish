@@ -393,14 +393,19 @@ func (s *Service) SetPlanItem(ctx context.Context, a *Actor, ref string, on bool
 	if err != nil {
 		return err
 	}
-	if !on {
-		_, err = s.q.RemovePlanItem(ctx, a.User.ID, i.ID)
-		return translate(err)
-	}
-	if i.Intake != domain.IntakeAccepted {
+	if on && i.Intake != domain.IntakeAccepted {
 		return domain.Conflict("on_triage", "Only accepted issues can be planned")
 	}
-	return translate(s.q.AddPlanItem(ctx, a.User.ID, i.ID))
+	return s.tx(ctx, a, func(tx *Tx) error {
+		if on {
+			if err := tx.AddPlanItem(ctx, a.User.ID, i.ID); err != nil {
+				return err
+			}
+		} else if _, err := tx.RemovePlanItem(ctx, a.User.ID, i.ID); err != nil {
+			return err
+		}
+		return tx.personalEvent(ctx)
+	})
 }
 
 func (s *Service) ReorderPlan(ctx context.Context, a *Actor, ref string, p Position) (PlanResult, error) {
@@ -420,6 +425,9 @@ func (s *Service) ReorderPlan(ctx context.Context, a *Actor, ref string, p Posit
 			return PlanResult{}, err
 		}
 		v, err := tx.personalMove(ctx, i, st.Grp, p)
+		if err == nil {
+			err = tx.personalEvent(ctx)
+		}
 		return PlanResult{v}, err
 	})
 }
