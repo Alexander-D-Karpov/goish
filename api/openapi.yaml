@@ -465,6 +465,8 @@ components:
             - "null"
         group:
           type: string
+        hook_status:
+          type: string
         issue:
           type: string
         kind:
@@ -488,6 +490,10 @@ components:
           type: string
         relation:
           type: string
+        remote_id:
+          type: integer
+        repository:
+          type: string
         result:
           type: string
         severity:
@@ -506,7 +512,11 @@ components:
             - array
         type:
           type: string
+        visibility:
+          type: string
       required:
+        - repository
+        - visibility
         - assignee
         - kind
         - project

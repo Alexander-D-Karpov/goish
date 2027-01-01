@@ -56,6 +56,8 @@ func Open(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error
 		return nil, err
 	}
 	svc := service.New(pool, service.Options{
+		Catalog:         githost.NewClient(cfg.GitURL, cfg.GitKey, cfg.HubKey),
+		HookSetup:       githost.NewClient(cfg.GitURL, cfg.GitHooks, cfg.HubHooks),
 		DefaultAssignee: cfg.DefaultAssignee,
 		BaseURL:         cfg.BaseURL, ReportLimit: cfg.ReportLimit, CommentLimit: cfg.CommentLimit, StorageLimit: cfg.StorageLimit, CodexAvailable: cfg.Analyst != "",
 		MailEnabled: cfg.Mail.SMTPHost != "", MailDomain: cfg.Mail.Domain, GiteaURL: cfg.GitURL, SecretKey: cfg.SecretKey,

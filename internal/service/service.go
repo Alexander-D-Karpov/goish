@@ -19,9 +19,12 @@ import (
 
 	"go.akarpov.ru/goish/internal/db"
 	"go.akarpov.ru/goish/internal/domain"
+	"go.akarpov.ru/goish/internal/githost"
 )
 
 type Options struct {
+	Catalog         *githost.Client
+	HookSetup       *githost.Client
 	DefaultAssignee string
 	BaseURL         string
 	ReportLimit     int

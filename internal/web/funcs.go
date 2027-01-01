@@ -31,7 +31,7 @@ var (
 	confidence    = map[string]string{"low": "Low confidence", "medium": "Medium confidence", "high": "High confidence"}
 	stateNames    = map[string]string{"queued": "Analyzing", "running": "Analyzing", "ready": "Ready", "needs_review": "Check it", "retry_wait": "Waiting to retry", "paused": "Codex is paused", "failed": "Analysis failed", "skipped": "Not analyzed", "needs_approval": "Needs permission"}
 	kindNames     = map[string]string{"decision": "Decision", "constraint": "Constraint", "convention": "Convention", "fact": "Fact"}
-	toolIcons     = map[string]string{"web_fetch": "globe", "web_search": "globe", "recall": "idea", "find_issues": "search", "read_issue": "tasks", "list_files": "list", "search_code": "search", "read_file": "eye", "commits": "git", "read_commit": "git"}
+	toolIcons     = map[string]string{"find_repositories": "git", "web_fetch": "globe", "web_search": "globe", "recall": "idea", "find_issues": "search", "read_issue": "tasks", "list_files": "list", "search_code": "search", "read_file": "eye", "commits": "git", "read_commit": "git"}
 	toolFounds    = map[string]string{"recall": "%d entry|%d entries", "find_issues": "%d issue|%d issues", "list_files": "%d file|%d files", "search_code": "%d line|%d lines", "read_file": "%d line|%d lines", "commits": "%d commit|%d commits", "read_commit": "%d file|%d files"}
 	ideaNames     = map[string]string{"new": "New", "considering": "Considering", "later": "Later", "done": "Done", "archived": "Archive"}
 	releaseNames  = map[string]string{"planned": "Planned", "active": "In progress", "released": "Released", "cancelled": "Cancelled"}

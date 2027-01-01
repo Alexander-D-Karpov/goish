@@ -38,7 +38,9 @@
           "tree",
           "decisions",
           "new_label",
-          "assignee"
+          "assignee",
+          "repository",
+          "visibility"
         ],
         "properties": {
           "kind": {
@@ -48,7 +50,8 @@
               "create_tree",
               "update_issue",
               "comment",
-              "link"
+              "link",
+              "create_project"
             ]
           },
           "project": {
@@ -336,6 +339,17 @@
           },
           "assignee": {
             "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "",
+              "public",
+              "private"
+            ]
           }
         }
       }

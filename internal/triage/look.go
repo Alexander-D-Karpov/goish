@@ -31,20 +31,23 @@ func itoa(n int) string { return strconv.Itoa(n) }
 
 // box holds what one run may see; every request goes through the rights of its actor.
 type box struct {
-	images   []string
-	fetches  int
-	links    []string
-	searches int
-	t        *Triager
-	actor    *service.Actor
-	places   []service.AgentPlace
-	code     map[string]*source.Code
-	seen     []source.Fragment
-	memory   map[string]uuid.UUID
-	names    map[uuid.UUID]string
-	issues   map[string]bool
-	closed   map[string]bool
-	hidden   []string
+	catalog     bool
+	repos       map[string]service.ChatRepository
+	repoLookups int
+	images      []string
+	fetches     int
+	links       []string
+	searches    int
+	t           *Triager
+	actor       *service.Actor
+	places      []service.AgentPlace
+	code        map[string]*source.Code
+	seen        []source.Fragment
+	memory      map[string]uuid.UUID
+	names       map[uuid.UUID]string
+	issues      map[string]bool
+	closed      map[string]bool
+	hidden      []string
 }
 
 func (t *Triager) open(a *service.Actor, places []service.AgentPlace) *box {
@@ -63,6 +66,9 @@ func (b *box) withCode() []string {
 
 func (b *box) tools() []string {
 	out := []string{"recall", "find_issues", "read_issue"}
+	if b.catalog {
+		out = append(out, "find_repositories")
+	}
 	if len(b.t.WebHosts) > 0 {
 		out = append(out, "web_fetch")
 	}
@@ -122,6 +128,31 @@ func (l look) target() string {
 // look answers one request and shows it to people; a failure is an answer too.
 func (b *box) look(ctx context.Context, run *service.Run, l look) finding {
 	out := finding{Look: l}
+	if l.Tool == "find_repositories" {
+		if !b.catalog || b.repoLookups >= 5 || domain.HasSecret(l.Query) {
+			out.Error = "repository search not available"
+			return out
+		}
+		b.repoLookups++
+		step, e := run.Step(ctx, l.Tool, "", true)
+		if e != nil {
+			out.Error = "lookup unavailable"
+			return out
+		}
+		hits, e := b.t.svc.FindRepositories(ctx, b.actor, l.Project, l.Query)
+		if e != nil {
+			out.Error = "cannot read repository, check spelling and application access"
+		} else {
+			out.Result = hits
+			if len(hits) == 1 {
+				b.repos[strings.ToLower(hits[0].URL)] = hits[0]
+			}
+		}
+		if err := step.End(ctx, "", len(hits), e == nil); err != nil {
+			b.t.log.WarnContext(ctx, "catalog step failed", "error", err)
+		}
+		return out
+	}
 	if l.Tool == "web_fetch" {
 		return b.fetchPage(ctx, run, l)
 	}

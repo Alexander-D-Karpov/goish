@@ -51,6 +51,8 @@ type Config struct {
 	GitURL    string
 	GitKey    string
 	HubKey    string
+	HubHooks  string
+	GitHooks  string
 	WebSearch bool
 	WebHosts  []string
 	Analyst   string
@@ -119,6 +121,7 @@ func Load() (Config, error) {
 		DefaultAssignee: r.str("GOISH_DEFAULT_ASSIGNEE", ""),
 		Listen:          r.str("GOISH_LISTEN", ":8080"), MetricsListen: r.str("GOISH_METRICS_LISTEN", ":9090"), BaseURL: strings.TrimRight(r.str("GOISH_URL", "http://localhost:8080"), "/"),
 		DatabaseURL: r.str("GOISH_DATABASE_URL", ""), DatabaseConns: r.num("GOISH_DATABASE_CONNS", 20), DataDir: r.str("GOISH_DATA", "data"), SecretKey: []byte(r.str("GOISH_SECRET_KEY", "")), Dev: r.str("GOISH_DEV", "") == "1",
+		HubHooks: r.str("GOISH_GITHUB_HOOK_TOKEN", ""), GitHooks: r.str("GOISH_GITEA_HOOK_TOKEN", ""),
 		GitURL: strings.TrimRight(r.str("GOISH_GITEA_URL", "https://git.akarpov.ru"), "/"), GitKey: r.str("GOISH_GITEA_TOKEN", ""), HubKey: r.str("GOISH_GITHUB_TOKEN", ""),
 		WebHosts:  r.list("GOISH_WEB_HOSTS"),
 		WebSearch: r.str("GOISH_WEB_SEARCH", "0") == "1",

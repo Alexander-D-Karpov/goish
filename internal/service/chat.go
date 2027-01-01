@@ -15,27 +15,31 @@ import (
 
 // ChatAction is one change that Codex understood from a message.
 type ChatAction struct {
-	Assignee  string           `json:"assignee"`
-	AddMember bool             `json:"add_member,omitempty"`
-	PersonID  *uuid.UUID       `json:"person_id,omitempty"`
-	Kind      string           `json:"kind"`
-	Project   string           `json:"project"`
-	Issue     string           `json:"issue"`
-	Type      string           `json:"type"`
-	Title     string           `json:"title"`
-	Body      string           `json:"body"`
-	Priority  string           `json:"priority"`
-	Severity  string           `json:"severity"`
-	Group     string           `json:"group"`
-	DueOn     string           `json:"due_on"`
-	Labels    []string         `json:"labels"`
-	NewLabel  string           `json:"new_label"`
-	Checklist []string         `json:"checklist"`
-	Relation  string           `json:"relation"`
-	Target    string           `json:"target"`
-	Estimate  *domain.Estimate `json:"estimate"`
-	Tree      []TreeNode       `json:"tree"`
-	Decisions []string         `json:"decisions"`
+	Repository string           `json:"repository"`
+	Visibility string           `json:"visibility"`
+	RemoteID   int64            `json:"remote_id,omitempty"`
+	HookStatus string           `json:"hook_status,omitempty"`
+	Assignee   string           `json:"assignee"`
+	AddMember  bool             `json:"add_member,omitempty"`
+	PersonID   *uuid.UUID       `json:"person_id,omitempty"`
+	Kind       string           `json:"kind"`
+	Project    string           `json:"project"`
+	Issue      string           `json:"issue"`
+	Type       string           `json:"type"`
+	Title      string           `json:"title"`
+	Body       string           `json:"body"`
+	Priority   string           `json:"priority"`
+	Severity   string           `json:"severity"`
+	Group      string           `json:"group"`
+	DueOn      string           `json:"due_on"`
+	Labels     []string         `json:"labels"`
+	NewLabel   string           `json:"new_label"`
+	Checklist  []string         `json:"checklist"`
+	Relation   string           `json:"relation"`
+	Target     string           `json:"target"`
+	Estimate   *domain.Estimate `json:"estimate"`
+	Tree       []TreeNode       `json:"tree"`
+	Decisions  []string         `json:"decisions"`
 
 	Children []string `json:"children,omitempty"`
 	Careful  bool     `json:"careful,omitempty"`
@@ -552,7 +556,14 @@ func (s *Service) ChatDecision(ctx context.Context, a *Actor, id uuid.UUID, inde
 	act := &m.Actions[index]
 	switch decision {
 	case "apply":
-		s.runAction(ctx, *a.User, act)
+		if act.Kind == "create_project" {
+			act.State, act.Error = "done", ""
+			if err := s.confirmChatProject(ctx, a, act); err != nil {
+				act.State, act.Error = "failed", domain.AsError(err).Error()
+			}
+		} else {
+			s.runAction(ctx, *a.User, act)
+		}
 	case "skip":
 		act.State = "skipped"
 	case "undo":
