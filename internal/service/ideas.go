@@ -309,7 +309,7 @@ func (s *Service) Ideas(ctx context.Context, a *Actor, f IdeaFilter) ([]IdeaView
 	rows, err := many[db.Idea](ctx, s.pool, `select i.* from ideas i left join projects p on p.id = i.project_id where i.owner_id = $1 and (i.deleted_at is not null) = $2
 		and ($3 = '' or i.state = $3) and ($3 <> '' or $2 or i.state <> 'archived') and ($4 = '' or $4 = any (i.tags)) and ($5 = '' or ($5 = 'none' and i.project_id is null) or p.key = $5)
 		and ($6 = '' or i.collection = $6) and ($7 = '' or i.search @@ websearch_to_tsquery('russian', $7) or i.search @@ websearch_to_tsquery('english', $7) or i.title ilike '%' || $7 || '%')
-		order by i.pinned desc, `+order+` i.created_at desc limit $8`, a.User.ID, f.Deleted, f.State, f.Tag, f.Project, f.Collection, f.Search, f.Limit)
+		order by (i.state='done'), i.pinned desc, `+order+` i.created_at desc limit $8`, a.User.ID, f.Deleted, f.State, f.Tag, f.Project, f.Collection, f.Search, f.Limit)
 	if err != nil {
 		return nil, err
 	}

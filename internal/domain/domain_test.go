@@ -10,14 +10,14 @@ import (
 func TestParseRef(t *testing.T) {
 	base := "https://issues.akarpov.ru"
 	for in, want := range map[string]string{
-		"AEGO-123": "AEGO-123", "aego-123": "AEGO-123", "#AEGO-123": "AEGO-123", " 123 ": "123", "#7": "7",
+		"C-1": "C-1", "AEGO-123": "AEGO-123", "aego-123": "AEGO-123", "#AEGO-123": "AEGO-123", " 123 ": "123", "#7": "7",
 		"https://issues.akarpov.ru/i/aego-5": "AEGO-5",
 	} {
 		if r, ok := ParseRef(in, base); !ok || r.String() != want {
 			t.Errorf("ParseRef(%q) = %v, %v", in, r, ok)
 		}
 	}
-	for _, in := range []string{"", "AEGO-0", "A-1", "https://evil.test/i/AEGO-1", "AEGO-12x", "99999999999"} {
+	for _, in := range []string{"", "AEGO-0", "1-1", "https://evil.test/i/AEGO-1", "AEGO-12x", "99999999999"} {
 		if r, ok := ParseRef(in, base); ok {
 			t.Errorf("ParseRef(%q) accepted %v", in, r)
 		}

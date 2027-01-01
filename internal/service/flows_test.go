@@ -559,3 +559,44 @@ func TestChatActions(t *testing.T) {
 		t.Fatal("undo must close the issue")
 	}
 }
+
+func TestReviseAnswers(t *testing.T) {
+	s := testkit.Service(t)
+	ctx := t.Context()
+	a := testkit.User(t, s, "owner")
+	r, id := analysed(t, s, a, true)
+	must(s.StartAnalysis(ctx, id))(t)
+	initial := draft()
+	initial.Questions = []string{"Which platform?", "Which release?"}
+	ok(t, s.FinishAnalysis(ctx, id, service.Outcome{State: "ready", Draft: initial}))
+	i := must(s.Issue(ctx, a, r.Key))(t)
+	v := must(s.Analysis(ctx, a, r.Key))(t)
+	in := service.ReviseIssue{Revision: v.Revision, Version: i.Version, Answers: []string{"", "1.2"}, Message: "Mention the release"}
+	if _, err := s.ReviseAnalysis(ctx, a, r.Key, in); err == nil {
+		t.Fatal("missing public consent")
+	}
+	in.ConfirmPublic = true
+	in.Revision++
+	if _, err := s.ReviseAnalysis(ctx, a, r.Key, in); err == nil {
+		t.Fatal("stale questions accepted")
+	}
+	in.Revision--
+	must(s.ReviseAnalysis(ctx, a, r.Key, in))(t)
+	v = must(s.Analysis(ctx, a, r.Key))(t)
+	if v.Feedback == nil || len(v.Feedback.Answers) != 1 || v.Feedback.Answers[0].Question != "Which release?" || v.Feedback.Answers[0].Answer != "1.2" || len(v.Feedback.Open) != 1 {
+		t.Fatalf("wrong mapping: %+v", v.Feedback)
+	}
+	if _, err := s.ReviseAnalysis(ctx, a, r.Key, in); err == nil {
+		t.Fatal("duplicate revision accepted")
+	}
+	an := must(s.Queries().LatestAnalysis(ctx, i.ID))(t)
+	must(s.StartAnalysis(ctx, an.ID))(t)
+	must(s.SetPriority(ctx, a, r.Key, service.SetPriority{Version: i.Version, Priority: "low"}))(t)
+	d := draft()
+	d.Summary = "An outdated summary"
+	ok(t, s.FinishAnalysis(ctx, an.ID, service.Outcome{State: "ready", Draft: d}))
+	after := must(s.Issue(ctx, a, r.Key))(t)
+	if after.Body != i.Body || after.Priority != "low" {
+		t.Fatal("overwrote a concurrent edit")
+	}
+}

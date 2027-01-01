@@ -89,7 +89,7 @@ var urlPattern = regexp.MustCompile(`(?i)https?://|www\.`)
 
 // suspicion returns why a report from an outsider needs a moderator, or nothing.
 func (tx *Tx) suspicion(ctx context.Context, x Access, in SubmitReport) (string, error) {
-	if x.Member {
+	if x.Member || tx.actor.User.IsAdmin {
 		return "", nil
 	}
 	u := tx.actor.User
@@ -312,8 +312,8 @@ func (tx *Tx) accept(ctx context.Context, x Access, i db.Issue, in TriageInput) 
 	if err := tx.checkLimit(ctx, st, 1, false); err != nil {
 		return i, err
 	}
-	if in.Assignee != "" {
-		if i.AssigneeID, err = tx.assignee(ctx, x.Project, in.Assignee); err != nil {
+	if in.Assignee != "" || i.AssigneeID == nil {
+		if i.AssigneeID, err = tx.initialAssignee(ctx, x.Project, in.Assignee); err != nil {
 			return i, err
 		}
 	}

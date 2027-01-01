@@ -252,7 +252,8 @@ func (h *Hub) join(c *client) bool {
 			mine++
 		}
 	}
-	if mine >= perVisitor || len(h.clients) >= maxClients {
+	admin := c.actor.User != nil && c.actor.User.IsAdmin
+	if (mine >= perVisitor && !admin) || len(h.clients) >= maxClients {
 		return false
 	}
 	h.clients[c] = true

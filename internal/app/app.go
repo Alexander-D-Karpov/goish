@@ -56,7 +56,8 @@ func Open(ctx context.Context, cfg config.Config, log *slog.Logger) (*App, error
 		return nil, err
 	}
 	svc := service.New(pool, service.Options{
-		BaseURL: cfg.BaseURL, ReportLimit: cfg.ReportLimit, CommentLimit: cfg.CommentLimit, StorageLimit: cfg.StorageLimit, CodexAvailable: cfg.Analyst != "",
+		DefaultAssignee: cfg.DefaultAssignee,
+		BaseURL:         cfg.BaseURL, ReportLimit: cfg.ReportLimit, CommentLimit: cfg.CommentLimit, StorageLimit: cfg.StorageLimit, CodexAvailable: cfg.Analyst != "",
 		MailEnabled: cfg.Mail.SMTPHost != "", MailDomain: cfg.Mail.Domain, GiteaURL: cfg.GitURL, SecretKey: cfg.SecretKey,
 	}, log, store)
 	a := &App{Config: cfg, Service: svc, Store: store, Log: log, pool: pool, hub: live.NewHub(svc, log), client: codex.NewClient(cfg.Analyst, cfg.Shared)}

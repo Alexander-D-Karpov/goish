@@ -34,15 +34,16 @@ type Mail struct {
 }
 
 type Config struct {
-	Listen        string
-	MetricsListen string
-	BaseURL       string
-	DatabaseURL   string
-	DatabaseConns int
-	DataDir       string
-	SecretKey     []byte
-	Dev           bool
-	Proxies       []netip.Prefix
+	Listen          string
+	MetricsListen   string
+	DefaultAssignee string
+	BaseURL         string
+	DatabaseURL     string
+	DatabaseConns   int
+	DataDir         string
+	SecretKey       []byte
+	Dev             bool
+	Proxies         []netip.Prefix
 
 	GitHub  Provider
 	Gitea   Provider
@@ -113,7 +114,8 @@ func (r *reader) provider(prefix, issuer, name string) Provider {
 func Load() (Config, error) {
 	r := &reader{}
 	c := Config{
-		Listen: r.str("GOISH_LISTEN", ":8080"), MetricsListen: r.str("GOISH_METRICS_LISTEN", ":9090"), BaseURL: strings.TrimRight(r.str("GOISH_URL", "http://localhost:8080"), "/"),
+		DefaultAssignee: r.str("GOISH_DEFAULT_ASSIGNEE", ""),
+		Listen:          r.str("GOISH_LISTEN", ":8080"), MetricsListen: r.str("GOISH_METRICS_LISTEN", ":9090"), BaseURL: strings.TrimRight(r.str("GOISH_URL", "http://localhost:8080"), "/"),
 		DatabaseURL: r.str("GOISH_DATABASE_URL", ""), DatabaseConns: r.num("GOISH_DATABASE_CONNS", 20), DataDir: r.str("GOISH_DATA", "data"), SecretKey: []byte(r.str("GOISH_SECRET_KEY", "")), Dev: r.str("GOISH_DEV", "") == "1",
 		GitURL: strings.TrimRight(r.str("GOISH_GITEA_URL", "https://git.akarpov.ru"), "/"), GitKey: r.str("GOISH_GITEA_TOKEN", ""), HubKey: r.str("GOISH_GITHUB_TOKEN", ""),
 		Analyst: strings.TrimRight(r.str("GOISH_ANALYST_URL", ""), "/"), Shared: r.str("GOISH_ANALYST_SECRET", ""),

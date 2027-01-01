@@ -102,7 +102,7 @@ func (s *Service) AddComment(ctx context.Context, a *Actor, ref string, in AddCo
 		if err != nil {
 			return CommentRef{}, err
 		}
-		if !x.Member {
+		if !x.Member && !a.User.IsAdmin {
 			n, err := tx.RecentComments(ctx, a.User.ID)
 			if err != nil {
 				return CommentRef{}, err

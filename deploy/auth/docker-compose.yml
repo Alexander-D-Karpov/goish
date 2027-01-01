@@ -1,4 +1,4 @@
-# Pocket ID on https://auth.akarpov.ru, the full runbook is docs/AUTH.md
+# Pocket ID on https://auth.akarpov.ru
 name: auth
 services:
   pocket-id:

@@ -464,8 +464,21 @@ func personal() []tool {
 		}) (service.Proposal, error) {
 			return s.ProposeProject(c, a, service.CreateProject{Key: in.Key, Name: in.Name, Description: in.Description})
 		}),
-		define("create_project", "Create a project that the owner confirmed. This connection does not get access to it by itself.", writes, scopes(service.ScopeProjectsCreate), func(c ctx, s svc, a actor, in confirmation) (service.ProjectView, error) {
-			return execute[service.ProjectView](c, s, a, in, "create_project")
+		define("create_project", "Create a private project directly with key and name on an admin connection with all projects and projects:create. Other connections use preview_project and confirmation_id.", writes, scopes(service.ScopeProjectsCreate), func(c ctx, s svc, a actor, in struct {
+			write
+			ID          uuid.UUID `json:"confirmation_id,omitempty"`
+			Key         string    `json:"key,omitempty"`
+			Name        string    `json:"name,omitempty"`
+			Description string    `json:"description,omitempty"`
+			Codex       bool      `json:"codex,omitempty"`
+		}) (service.ProjectView, error) {
+			if in.ID != uuid.Nil {
+				return execute[service.ProjectView](c, s, a, confirmation{in.write, in.ID}, "create_project")
+			}
+			if a.User == nil || !a.User.IsAdmin || a.Grant == nil || !a.Grant.All {
+				return service.ProjectView{}, domain.ErrForbidden
+			}
+			return s.CreateProject(c, a, service.CreateProject{Key: in.Key, Name: in.Name, Description: in.Description, Visibility: "private", Codex: in.Codex})
 		}),
 	}
 }

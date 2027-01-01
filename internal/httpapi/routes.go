@@ -561,6 +561,9 @@ func (a *API) triage() {
 	add(a, "GET", "/issues/{ref}/analysis", "What Codex prepared", func(c *call, _ none) (service.AnalysisView, error) {
 		return c.svc.Analysis(c.Context(), c.actor, c.ref())
 	})
+	add(a, "POST", "/issues/{ref}/analysis/feedback", "Answer Codex questions and request a revision", func(c *call, in service.ReviseIssue) (service.IssueRef, error) {
+		return c.svc.ReviseAnalysis(c.Context(), c.actor, c.ref(), in)
+	}, versioned)
 	add(a, "POST", "/issues/{ref}/analysis/rerun", "Ask Codex again", func(c *call, _ none) (service.IssueRef, error) {
 		return c.svc.RerunAnalysis(c.Context(), c.actor, c.ref())
 	})

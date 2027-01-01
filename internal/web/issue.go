@@ -13,6 +13,7 @@ import (
 )
 
 type issueData struct {
+	DefaultAssignee string
 	service.Detail
 	HTML      template.HTML
 	Source    template.HTML
@@ -85,6 +86,7 @@ func (p *page) issue() error {
 func (p *page) loadIssue() (issueData, error) {
 	s := p.web.svc
 	var d issueData
+	d.DefaultAssignee = s.DefaultAssignee()
 	ref := p.PathValue("ref")
 	if r, ok := domain.ParseRef(ref, ""); ok && r.Project != "" && ref != r.String() {
 		return d, moved("/i/" + r.String())
@@ -203,17 +205,19 @@ func (p *page) newIssue() error {
 		return err
 	}
 	var d struct {
-		Projects []service.ProjectView
-		Chosen   *service.ProjectView
-		Statuses []db.ProjectStatus
-		Members  []db.ListMembersRow
-		Labels   []db.Label
-		Releases []service.ReleaseView
-		Title    string
-		Type     string
-		Group    string
-		Parent   string
+		DefaultAssignee string
+		Projects        []service.ProjectView
+		Chosen          *service.ProjectView
+		Statuses        []db.ProjectStatus
+		Members         []db.ListMembersRow
+		Labels          []db.Label
+		Releases        []service.ReleaseView
+		Title           string
+		Type            string
+		Group           string
+		Parent          string
 	}
+	d.DefaultAssignee = p.web.svc.DefaultAssignee()
 	d.Title, d.Type, d.Group, d.Parent = p.query("title"), p.query("type"), p.query("group"), p.query("parent")
 	d.Projects = slices.DeleteFunc(projects, func(v service.ProjectView) bool { return domain.ParseRole(v.Role) < domain.RoleMember })
 	key := strings.ToUpper(p.query("project"))

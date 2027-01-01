@@ -31,17 +31,19 @@ type AddComment struct {
 }
 
 type AnalysisView struct {
-	Applied    []string    `json:"applied"`
-	CanRun     bool        `json:"can_run"`
-	Error      *string     `json:"error,omitempty"`
-	FinishedAt *time.Time  `json:"finished_at,omitempty"`
-	Links      []LinkOffer `json:"links"`
-	Note       *CodeNote   `json:"note,omitempty"`
-	Offered    []string    `json:"offered"`
-	Result     *Draft      `json:"result,omitempty"`
-	Revision   *int64      `json:"revision,omitempty"`
-	SHA        *string     `json:"sha,omitempty"`
-	State      string      `json:"state"`
+	Applied    []string         `json:"applied"`
+	CanRevise  bool             `json:"can_revise"`
+	CanRun     bool             `json:"can_run"`
+	Error      *string          `json:"error,omitempty"`
+	Feedback   *RevisionRequest `json:"feedback,omitempty"`
+	FinishedAt *time.Time       `json:"finished_at,omitempty"`
+	Links      []LinkOffer      `json:"links"`
+	Note       *CodeNote        `json:"note,omitempty"`
+	Offered    []string         `json:"offered"`
+	Result     *Draft           `json:"result,omitempty"`
+	Revision   *int64           `json:"revision,omitempty"`
+	SHA        *string          `json:"sha,omitempty"`
+	State      string           `json:"state"`
 }
 
 type ApplyAnalysis struct {
@@ -336,7 +338,7 @@ type ConvertIdea struct {
 }
 
 type CreateIssue struct {
-	Assignee       *string   `json:"assignee,omitempty"` // login of a project member
+	Assignee       *string   `json:"assignee,omitempty"` // login of a project member or - for nobody
 	Body           *string   `json:"body,omitempty"`     // Markdown
 	Checklist      []string  `json:"checklist,omitempty"`
 	Decisions      []string  `json:"decisions,omitempty"` // ids of memory entries that shaped this issue
@@ -359,7 +361,7 @@ type CreateProject struct {
 	Codex          *bool   `json:"codex,omitempty"` // prepare new issues automatically
 	Description    *string `json:"description,omitempty"`
 	Hue            *string `json:"hue,omitempty"`
-	Key            string  `json:"key"` // 2 to 12 capital letters or digits, cannot change later
+	Key            string  `json:"key"` // 1 to 12 capital letters or digits, cannot change later
 	Name           string  `json:"name"`
 	PublicComments *bool   `json:"public_comments,omitempty"`
 	PublicReports  *bool   `json:"public_reports,omitempty"`
@@ -998,6 +1000,7 @@ type ProjectView struct {
 	Archived        bool       `json:"archived"`
 	CreatedAt       time.Time  `json:"created_at"`
 	Description     string     `json:"description"`
+	HasLogo         bool       `json:"has_logo"`
 	Hue             string     `json:"hue"`
 	ID              string     `json:"id"`
 	Key             string     `json:"key"`
@@ -1043,6 +1046,11 @@ type PullView struct {
 type PushInput struct {
 	Endpoint string                     `json:"endpoint"`
 	Keys     map[string]json.RawMessage `json:"keys"`
+}
+
+type QuestionAnswer struct {
+	Answer   string `json:"answer"`
+	Question string `json:"question"`
 }
 
 type Receipt struct {
@@ -1193,6 +1201,13 @@ type ResolvedIssue struct {
 	URL     string  `json:"url"`
 }
 
+type ReviseIssue struct {
+	Answers       []string `json:"answers,omitempty"`
+	ConfirmPublic *bool    `json:"confirm_public,omitempty"`
+	Message       *string  `json:"message,omitempty"`
+	Revision      int64    `json:"revision"`
+}
+
 type ReviseMemory struct {
 	Body   *string `json:"body,omitempty"`
 	Kind   *string `json:"kind,omitempty"`
@@ -1201,6 +1216,13 @@ type ReviseMemory struct {
 	Reason *string `json:"reason,omitempty"`
 	State  *string `json:"state,omitempty"` // active to approve or bring back, forgotten to stop using
 	Title  *string `json:"title,omitempty"`
+}
+
+type RevisionRequest struct {
+	Answers []QuestionAnswer `json:"answers,omitempty"`
+	Message *string          `json:"message,omitempty"`
+	Open    []string         `json:"open,omitempty"`
+	Version int64            `json:"version"`
 }
 
 type Roadmap struct {

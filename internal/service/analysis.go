@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"slices"
 	"time"
 
@@ -46,6 +47,10 @@ func (tx *Tx) mayStart(ctx context.Context, i db.Issue) (bool, error) {
 
 // queueAnalysis stores the job together with the issue, so none is ever lost.
 func (tx *Tx) queueAnalysis(ctx context.Context, i db.Issue, approved bool) (string, error) {
+	return tx.queueRequested(ctx, i, approved, tx.actor.ID(), nil)
+}
+
+func (tx *Tx) queueRequested(ctx context.Context, i db.Issue, approved bool, requester *uuid.UUID, feedback json.RawMessage) (string, error) {
 	p, err := tx.GetPolicy(ctx, i.ProjectID)
 	if err != nil || p.Mode == "off" || (tx.actor.Source == domain.SourceCodex && tx.actor.User != nil) || (tx.actor.Client == chatClient && !approved) || i.Type == domain.TypeEpic || i.Type == domain.TypeStory || i.Type == domain.TypeSubtask {
 		return "skipped", nil
@@ -62,7 +67,7 @@ func (tx *Tx) queueAnalysis(ctx context.Context, i db.Issue, approved bool) (str
 	if err != nil {
 		return "", err
 	}
-	an, err := tx.AddAnalysis(ctx, i.ID, i.ProjectID, sourceHash(i, ""), settings.Generation)
+	an, err := tx.AddAnalysis(ctx, db.AddAnalysisParams{IssueID: i.ID, ProjectID: i.ProjectID, SourceHash: sourceHash(i, ""), Generation: settings.Generation, RequestedBy: requester, Feedback: feedback})
 	if err != nil {
 		return "", err
 	}
@@ -81,7 +86,16 @@ func (tx *Tx) enqueue(ctx context.Context, kind, key string, payload any, tries 
 }
 
 func (tx *Tx) reanalyse(ctx context.Context, i db.Issue, approved bool) error {
-	state, err := tx.queueAnalysis(ctx, i, approved)
+	requester := tx.actor.ID()
+	var feedback json.RawMessage
+	if approved {
+		an, err := tx.LatestAnalysis(ctx, i.ID)
+		if err != nil {
+			return err
+		}
+		requester, feedback = an.RequestedBy, an.Feedback
+	}
+	state, err := tx.queueRequested(ctx, i, approved, requester, feedback)
 	if err != nil || state == "skipped" {
 		return err
 	}
@@ -89,6 +103,8 @@ func (tx *Tx) reanalyse(ctx context.Context, i db.Issue, approved bool) error {
 }
 
 type AnalysisView struct {
+	CanRevise  bool             `json:"can_revise"`
+	Feedback   *RevisionRequest `json:"feedback,omitempty"`
 	State      string           `json:"state"`
 	Error      string           `json:"error,omitempty"`
 	Revision   int32            `json:"revision,omitempty"`
@@ -121,6 +137,12 @@ func (s *Service) Analysis(ctx context.Context, a *Actor, ref string) (AnalysisV
 		return out, nil
 	}
 	out.Revision, out.FinishedAt = an.Revision, an.FinishedAt
+	if out.CanRun && x.Can(EditIssue) {
+		out.CanRevise = !slices.Contains([]string{"queued", "running", "paused", "needs_approval"}, out.State)
+		if len(an.Feedback) > 0 {
+			out.Feedback = decode[*RevisionRequest](an.Feedback)
+		}
+	}
 	if x.Role >= domain.RoleMaintainer {
 		out.Error = an.Error
 	}
@@ -223,18 +245,22 @@ func (s *Service) RerunAnalysis(ctx context.Context, a *Actor, ref string) (Issu
 		if i.AnalysisState == "queued" || i.AnalysisState == "running" {
 			return tx.s.issueRef(x.Project, i), nil
 		}
-		state, err := tx.queueAnalysis(ctx, i, true)
-		if err != nil {
-			return IssueRef{}, err
-		}
-		if state == "skipped" {
-			return IssueRef{}, domain.Conflict("analysis_off", "Codex is off for this project")
-		}
-		if err := tx.SetAnalysisState(ctx, i.ID, state); err != nil {
-			return IssueRef{}, err
-		}
-		return tx.s.issueRef(x.Project, i), tx.signal(ctx, i, "analysis")
+		return tx.startRequested(ctx, i, x, nil)
 	})
+}
+
+func (tx *Tx) startRequested(ctx context.Context, i db.Issue, x Access, feedback json.RawMessage) (IssueRef, error) {
+	state, err := tx.queueRequested(ctx, i, true, tx.actor.ID(), feedback)
+	if err != nil {
+		return IssueRef{}, err
+	}
+	if state == "skipped" {
+		return IssueRef{}, domain.Conflict("analysis_off", "Codex is off for this project")
+	}
+	if err := tx.SetAnalysisState(ctx, i.ID, state); err != nil {
+		return IssueRef{}, err
+	}
+	return tx.s.issueRef(x.Project, i), tx.signal(ctx, i, "analysis")
 }
 
 // signal refreshes open pages without a history entry.
@@ -333,7 +359,7 @@ func (s *Service) StartAnalysis(ctx context.Context, id uuid.UUID) (Task, error)
 		t.Wait = 15 * time.Second
 		return t, nil
 	}
-	if t.Wait, err = s.untilLimit(ctx, t.Policy, settings); err != nil || t.Wait > 0 {
+	if t.Wait, err = s.untilLimit(ctx, t.Policy, settings, t.Analysis.RequestedBy); err != nil || t.Wait > 0 {
 		return t, err
 	}
 	return t, s.collect(ctx, &t)
@@ -436,6 +462,9 @@ func (s *Service) FinishAnalysis(ctx context.Context, id uuid.UUID, out Outcome)
 		}
 		applied := []string{}
 		usable := out.Draft != nil && latest.ID == id && i.HiddenAt == nil && x.Project.ArchivedAt == nil && policy.Mode != "off" && bytes.Equal(an.SourceHash, sourceHash(i, ""))
+		if len(an.Feedback) > 0 && decode[RevisionRequest](an.Feedback).Version != i.Version {
+			usable = false
+		}
 		if out.Draft != nil && !usable {
 			out.State, out.Draft, out.Note = "skipped", nil, nil
 		}
@@ -452,7 +481,7 @@ func (s *Service) FinishAnalysis(ctx context.Context, id uuid.UUID, out Outcome)
 			return tx.signal(ctx, i, "analysis")
 		}
 		if policy.Mode == "auto" {
-			if applied, err = tx.applyAutomatically(ctx, x, policy, &i, *out.Draft, out.Note); err != nil {
+			if applied, err = tx.applyAutomatically(ctx, x, policy, &i, *out.Draft, out.Note, len(an.Feedback) > 0); err != nil {
 				return err
 			}
 		}

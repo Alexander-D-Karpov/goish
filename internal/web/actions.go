@@ -184,6 +184,8 @@ func formBody(form url.Values, ids []string) ([]byte, error) {
 			v = int(n*60 + .5)
 		case "b":
 			v = last == "1" || last == "on" || last == "true"
+		case "slots":
+			v = values
 		case "l":
 			v = filled(values)
 		case "lines":

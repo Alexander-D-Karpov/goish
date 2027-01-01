@@ -8,7 +8,7 @@ Everything is optional except one way to sign in. Values go into `.env`, then `d
 | --- | --- | --- |
 | GitHub | https://github.com/settings/applications/new | `https://issues.akarpov.ru/auth/github/callback` |
 | Gitea | https://git.akarpov.ru/user/settings/applications, a confidential client | `https://issues.akarpov.ru/auth/gitea/callback` |
-| `auth.akarpov.ru` | [AUTH.md](AUTH.md) | `https://issues.akarpov.ru/auth/oidc/callback` |
+| `auth.akarpov.ru` | Pocket ID → OIDC Clients | `https://issues.akarpov.ru/auth/oidc/callback` |
 
 ```ini
 GOISH_GITHUB_CLIENT_ID=
@@ -87,4 +87,8 @@ A letter is accepted only when the mail server confirms its sender. Put the name
 
 ## go.akarpov.ru
 
-Go tools ask `https://go.akarpov.ru/goish?go-get=1` for the repository. The entry for `go-vanity` is in [DEPLOY.md](DEPLOY.md#1-repository-and-module-address). Versions: `v1.2.3` for the server, `client/v1.2.3` for the client.
+Go tools ask `https://go.akarpov.ru/goish?go-get=1` for the repository. Use tags like `v1.2.3` for the server and `client/v1.2.3` for the client.
+
+## Creating projects over MCP
+
+An administrator with an all-project token and `projects:create` can call `create_project` with a name, key, and unique `request_id`. Pass `codex: true` to enable automatic preparation. Direct creation always starts with a private project. Other clients use `preview_project` and submit the confirmed `confirmation_id`.

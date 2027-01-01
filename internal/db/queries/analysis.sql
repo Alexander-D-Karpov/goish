@@ -12,7 +12,7 @@ select * from analyses where issue_id = $1 order by revision desc limit 1;
 select * from analyses where id = $1;
 
 -- name: AddAnalysis :one
-insert into analyses (issue_id, project_id, revision, source_hash, generation) values ($1, $2, (select coalesce(max(a.revision), 0) + 1 from analyses a where a.issue_id = $1), $3, $4) returning *;
+insert into analyses (issue_id, project_id, revision, source_hash, generation, requested_by, feedback) values ($1, $2, (select coalesce(max(a.revision), 0) + 1 from analyses a where a.issue_id = $1), $3, $4, $5, $6) returning *;
 
 -- name: StartAnalysis :exec
 update analyses set state = 'running', started_at = now() where id = $1;

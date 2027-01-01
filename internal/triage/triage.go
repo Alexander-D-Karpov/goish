@@ -38,12 +38,13 @@ func New(svc *service.Service, run Runner, src *source.Library, log *slog.Logger
 }
 
 type report struct {
-	Key     string            `json:"key"`
-	Title   string            `json:"title"`
-	Text    string            `json:"text"`
-	Type    string            `json:"type_chosen_by_author,omitempty"`
-	Form    map[string]string `json:"form,omitempty"`
-	Replies []string          `json:"author_replies,omitempty"`
+	Feedback json.RawMessage   `json:"revision_request,omitempty"`
+	Key      string            `json:"key"`
+	Title    string            `json:"title"`
+	Text     string            `json:"text"`
+	Type     string            `json:"type_chosen_by_author,omitempty"`
+	Form     map[string]string `json:"form,omitempty"`
+	Replies  []string          `json:"author_replies,omitempty"`
 }
 
 type about struct {
@@ -137,6 +138,10 @@ func (t *Triager) Analyse(ctx context.Context, w service.Task, run *service.Run)
 
 func reported(w service.Task) report {
 	r := report{Key: w.Key, Title: w.Issue.Title, Text: w.Issue.SourceText, Form: w.Report, Replies: w.Replies}
+	if len(w.Analysis.Feedback) > 0 {
+		r.Feedback = w.Analysis.Feedback
+		r.Text = w.Issue.Body
+	}
 	if !w.Issue.TypeGuess {
 		r.Type = w.Issue.Type
 	}
@@ -157,6 +162,9 @@ func (t *Triager) draft(ctx context.Context, w service.Task, run *service.Run, b
 		check := b.contains
 		if len(b.withCode()) == 0 {
 			check = nil
+		}
+		if draft.Priority == "" || draft.Priority == "none" || draft.Estimate == nil {
+			return errors.New("choose a priority and estimate, using a scoped investigation if delivery is uncertain")
 		}
 		return draft.Check(b.issues, check)
 	}})

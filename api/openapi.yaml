@@ -72,10 +72,16 @@ components:
           type:
             - "null"
             - array
+        can_revise:
+          type: boolean
         can_run:
           type: boolean
         error:
           type: string
+        feedback:
+          $ref: '#/components/schemas/RevisionRequest'
+          type:
+            - "null"
         finished_at:
           format: date-time
           type:
@@ -110,6 +116,7 @@ components:
         state:
           type: string
       required:
+        - can_revise
         - state
         - applied
         - offered
@@ -1035,7 +1042,7 @@ components:
       additionalProperties: false
       properties:
         assignee:
-          description: login of a project member
+          description: login of a project member or - for nobody
           type: string
         body:
           description: Markdown
@@ -1116,7 +1123,7 @@ components:
         hue:
           type: string
         key:
-          description: 2 to 12 capital letters or digits, cannot change later
+          description: 1 to 12 capital letters or digits, cannot change later
           type: string
         name:
           type: string
@@ -3280,6 +3287,8 @@ components:
           type: string
         description:
           type: string
+        has_logo:
+          type: boolean
         hue:
           type: string
         id:
@@ -3315,6 +3324,7 @@ components:
         visibility:
           type: string
       required:
+        - has_logo
         - id
         - key
         - name
@@ -3426,6 +3436,17 @@ components:
       required:
         - endpoint
         - keys
+      type: object
+    QuestionAnswer:
+      additionalProperties: false
+      properties:
+        answer:
+          type: string
+        question:
+          type: string
+      required:
+        - question
+        - answer
       type: object
     Receipt:
       additionalProperties: false
@@ -3883,6 +3904,26 @@ components:
         - url
         - project
       type: object
+    ReviseIssue:
+      additionalProperties: false
+      properties:
+        answers:
+          items:
+            type: string
+          type:
+            - "null"
+            - array
+        confirm_public:
+          type: boolean
+        message:
+          type: string
+        revision:
+          maximum: 2.147483647e+09
+          minimum: -2.147483648e+09
+          type: integer
+      required:
+        - revision
+      type: object
     ReviseMemory:
       additionalProperties: false
       properties:
@@ -3915,6 +3956,28 @@ components:
           type:
             - "null"
             - string
+      type: object
+    RevisionRequest:
+      additionalProperties: false
+      properties:
+        answers:
+          items:
+            $ref: '#/components/schemas/QuestionAnswer'
+          type:
+            - "null"
+            - array
+        message:
+          type: string
+        open:
+          items:
+            type: string
+          type:
+            - "null"
+            - array
+        version:
+          type: integer
+      required:
+        - version
       type: object
     Roadmap:
       additionalProperties: false
@@ -6348,6 +6411,48 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: Problem
       summary: Reject an offered relation
+      tags:
+        - issues
+  /issues/{ref}/analysis/feedback:
+    post:
+      operationId: postIssuesByRefAnalysisFeedback
+      parameters:
+        - in: path
+          name: ref
+          required: true
+          schema:
+            type: string
+        - description: Repeat a request with the same key to get the same result
+          in: header
+          name: Idempotency-Key
+          schema:
+            format: uuid
+            type: string
+        - description: ETag of the version you are changing
+          in: header
+          name: If-Match
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviseIssue'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueRef'
+          description: Success
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+      summary: Answer Codex questions and request a revision
       tags:
         - issues
   /issues/{ref}/analysis/rerun:

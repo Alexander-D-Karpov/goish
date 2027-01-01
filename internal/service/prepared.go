@@ -165,7 +165,7 @@ func (s *Service) DismissLink(ctx context.Context, a *Actor, ref, target, relati
 	return err
 }
 
-func (tx *Tx) applyAutomatically(ctx context.Context, x Access, policy db.AnalysisPolicy, i *db.Issue, d domain.Draft, note *domain.CodeNote) ([]string, error) {
+func (tx *Tx) applyAutomatically(ctx context.Context, x Access, policy db.AnalysisPolicy, i *db.Issue, d domain.Draft, note *domain.CodeNote, revision bool) ([]string, error) {
 	fields, err := tx.Provenance(ctx, i.ID)
 	if err != nil {
 		return nil, err
@@ -174,8 +174,13 @@ func (tx *Tx) applyAutomatically(ctx context.Context, x Access, policy db.Analys
 	for _, f := range fields {
 		locked[f.Field] = f.Locked
 	}
+	if revision {
+		delete(locked, "body")
+	}
 	if note != nil {
-		d.Priority, d.PriorityReason = note.Priority, ""
+		if note.Priority != "none" {
+			d.Priority, d.PriorityReason = note.Priority, ""
+		}
 		if note.Estimate != nil {
 			e := *note.Estimate
 			e.Reason = ""

@@ -148,7 +148,7 @@ func (s *Service) StartLearning(ctx context.Context, project uuid.UUID) (LearnTa
 		t.Wait = 30 * time.Minute
 		return t, nil
 	}
-	if t.Wait, err = s.untilLimit(ctx, t.Policy, t.Settings); err != nil || t.Wait > 0 {
+	if t.Wait, err = s.untilLimit(ctx, t.Policy, t.Settings, &t.Project.OwnerID); err != nil || t.Wait > 0 {
 		return t, err
 	}
 	mark, err := s.q.MemoryMark(ctx, project)

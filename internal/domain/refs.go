@@ -20,9 +20,9 @@ func (r Ref) String() string {
 }
 
 var (
-	fullRef  = regexp.MustCompile(`^#?([A-Za-z][A-Za-z0-9]{1,11})-([0-9]{1,9})$`)
+	fullRef  = regexp.MustCompile(`^#?([A-Za-z][A-Za-z0-9]{0,11})-([0-9]{1,9})$`)
 	shortRef = regexp.MustCompile(`^#?([0-9]{1,9})$`)
-	inText   = regexp.MustCompile(`(?:^|[^\p{L}\p{N}_/@.-])#?([A-Za-z][A-Za-z0-9]{1,11})-([0-9]{1,9})(?:$|[^\p{L}\p{N}_@-])`)
+	inText   = regexp.MustCompile(`(?:^|[^\p{L}\p{N}_/@.-])#?([A-Za-z][A-Za-z0-9]{0,11})-([0-9]{1,9})(?:$|[^\p{L}\p{N}_@-])`)
 	fence    = regexp.MustCompile("(?s)```.*?(?:```|$)|`[^`\n]*`")
 	linked   = regexp.MustCompile(`\[[^\]]*\]\([^)]*\)|https?://\S+|\S+@\S+`)
 )
@@ -61,7 +61,7 @@ func FindRefs(text string) []Ref {
 
 func CommitRefs(message string) []Ref { return collectRefs(message) }
 
-var branchTail = regexp.MustCompile(`([A-Za-z][A-Za-z0-9]{1,11}-[0-9]{1,9})[-_/]`)
+var branchTail = regexp.MustCompile(`([A-Za-z][A-Za-z0-9]{0,11}-[0-9]{1,9})[-_/]`)
 
 // BranchRefs reads names like "fix/AEGO-12-crash".
 func BranchRefs(branch string) []Ref {

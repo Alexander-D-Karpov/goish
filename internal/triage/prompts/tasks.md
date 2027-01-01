@@ -35,7 +35,7 @@ Checks before closing: a scenario to walk through, an edge case, a migration to 
 - high: a serious regression, a main scenario broken for some people without an acceptable workaround, or unconfirmed signs of data loss.
 - normal: an ordinary bug or a limited improvement.
 - low: cosmetic or rare.
-- none: not enough information.
+- none: only for optional suggestions outside report preparation.
 
 The word "urgent" and an emotional tone are not a reason. Explain the choice with facts.
 
@@ -43,7 +43,7 @@ Severity is the damage of a bug, not the order of work: blocker, critical, major
 
 ### Estimate
 
-Minutes for one person: diagnosis, the change, tests and review. "min" when all goes well, "likely" as you really expect, "max" when the main risk happens. Use scope "investigation" when the cause is unknown and estimate only finding it. Lower confidence when you have not seen the code. Use null when nothing can be estimated.
+Minutes for one person: diagnosis, the change, tests and review. "min" when all goes well, "likely" as you really expect, "max" when the main risk happens. Use scope "investigation" when the cause is unknown and estimate only finding it. Lower confidence when you have not seen the code. For an unclear requirement, estimate the investigation to scope it.
 
 ### Structure of larger work
 

@@ -14,15 +14,26 @@ import (
 )
 
 const addAnalysis = `-- name: AddAnalysis :one
-insert into analyses (issue_id, project_id, revision, source_hash, generation) values ($1, $2, (select coalesce(max(a.revision), 0) + 1 from analyses a where a.issue_id = $1), $3, $4) returning id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at
+insert into analyses (issue_id, project_id, revision, source_hash, generation, requested_by, feedback) values ($1, $2, (select coalesce(max(a.revision), 0) + 1 from analyses a where a.issue_id = $1), $3, $4, $5, $6) returning id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at, requested_by, feedback
 `
 
-func (q *Queries) AddAnalysis(ctx context.Context, issueID uuid.UUID, projectID uuid.UUID, sourceHash []byte, generation int64) (Analysis, error) {
+type AddAnalysisParams struct {
+	IssueID     uuid.UUID       `json:"issue_id"`
+	ProjectID   uuid.UUID       `json:"project_id"`
+	SourceHash  []byte          `json:"source_hash"`
+	Generation  int64           `json:"generation"`
+	RequestedBy *uuid.UUID      `json:"requested_by"`
+	Feedback    json.RawMessage `json:"feedback"`
+}
+
+func (q *Queries) AddAnalysis(ctx context.Context, arg AddAnalysisParams) (Analysis, error) {
 	row := q.db.QueryRow(ctx, addAnalysis,
-		issueID,
-		projectID,
-		sourceHash,
-		generation,
+		arg.IssueID,
+		arg.ProjectID,
+		arg.SourceHash,
+		arg.Generation,
+		arg.RequestedBy,
+		arg.Feedback,
 	)
 	var i Analysis
 	err := row.Scan(
@@ -43,6 +54,8 @@ func (q *Queries) AddAnalysis(ctx context.Context, issueID uuid.UUID, projectID 
 		&i.CreatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.RequestedBy,
+		&i.Feedback,
 	)
 	return i, err
 }
@@ -418,7 +431,7 @@ func (q *Queries) FinishPlan(ctx context.Context, issueID uuid.UUID, state strin
 }
 
 const getAnalysis = `-- name: GetAnalysis :one
-select id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at from analyses where id = $1
+select id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at, requested_by, feedback from analyses where id = $1
 `
 
 func (q *Queries) GetAnalysis(ctx context.Context, id uuid.UUID) (Analysis, error) {
@@ -442,6 +455,8 @@ func (q *Queries) GetAnalysis(ctx context.Context, id uuid.UUID) (Analysis, erro
 		&i.CreatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.RequestedBy,
+		&i.Feedback,
 	)
 	return i, err
 }
@@ -799,7 +814,7 @@ func (q *Queries) IssuePulls(ctx context.Context, issueID uuid.UUID) ([]IssuePul
 }
 
 const latestAnalysis = `-- name: LatestAnalysis :one
-select id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at from analyses where issue_id = $1 order by revision desc limit 1
+select id, issue_id, project_id, revision, source_hash, generation, sha, state, error, result, private_note, applied, tokens_in, tokens_out, created_at, started_at, finished_at, requested_by, feedback from analyses where issue_id = $1 order by revision desc limit 1
 `
 
 func (q *Queries) LatestAnalysis(ctx context.Context, issueID uuid.UUID) (Analysis, error) {
@@ -823,6 +838,8 @@ func (q *Queries) LatestAnalysis(ctx context.Context, issueID uuid.UUID) (Analys
 		&i.CreatedAt,
 		&i.StartedAt,
 		&i.FinishedAt,
+		&i.RequestedBy,
+		&i.Feedback,
 	)
 	return i, err
 }

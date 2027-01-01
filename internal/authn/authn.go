@@ -171,6 +171,9 @@ func (a *Auth) Secure() bool { return a.secure }
 func (a *Auth) Limit(r *http.Request) error {
 	id := "ip:" + IP(r.Context())
 	if actor := Actor(r.Context()); actor != nil && actor.User != nil {
+		if actor.User.IsAdmin {
+			return nil
+		}
 		id = "user:" + actor.User.ID.String()
 	}
 	return a.limits.Allow(id)

@@ -68,3 +68,9 @@ They are plain Markdown in [internal/triage/prompts](../internal/triage/prompts)
 Each project has runs and tokens per day, the whole server has its own. One run stops looking around after 400,000 tokens. When a limit is reached, work waits for the next day, nothing is lost. Tokens of every run are on the activity page and in the metrics `goish_codex_*`.
 
 Text of issues and pieces of code go to OpenAI. Leave the agent off in projects whose data must stay on your server.
+
+## Revising a prepared issue
+
+A maintainer who can edit the issue can answer any subset of the questions or send a correction in the Codex panel. The request uses the current description and the exact revision of the questions. On public projects the editor must confirm that the answers may appear in the issue. The private request is visible only to editors with permission to run the agent. Automatic revisions keep the previous text in the issue history. A concurrent edit invalidates a pending rewrite.
+
+Set `GOISH_DEFAULT_ASSIGNEE` to a login to preselect a project member on new work and accepted reports. Use `-` at creation to leave an issue unassigned or clear it later. Administrators are exempt from the daily run count. Token budgets still apply.

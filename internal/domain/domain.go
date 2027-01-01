@@ -55,7 +55,7 @@ var (
 	}
 	IdeaStates = []string{"new", "considering", "later", "done", "archived"}
 
-	projectKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,11}$`)
+	projectKey = regexp.MustCompile(`^[A-Z][A-Z0-9]{0,11}$`)
 )
 
 type Role int

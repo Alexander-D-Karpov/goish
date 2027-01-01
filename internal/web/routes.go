@@ -91,6 +91,8 @@ func (s *Web) Mount(mux *http.ServeMux) {
 	post("/do/{method}/{path...}", (*page).do)
 
 	mux.HandleFunc("GET /files/{id}", s.file)
+	post("/p/{key}/logo", (*page).saveLogo)
+	mux.HandleFunc("GET /logo/{key}", s.serveLogo)
 	mux.HandleFunc("GET /avatar/{id}", s.serveAvatar)
 	mux.HandleFunc("GET /og/{kind}/{name}", s.preview)
 	mux.HandleFunc("GET /og/{name}", s.preview)

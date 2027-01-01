@@ -14,6 +14,7 @@ import (
 )
 
 type ProjectView struct {
+	HasLogo         bool       `json:"has_logo"`
 	ID              uuid.UUID  `json:"id"`
 	Key             string     `json:"key"`
 	Name            string     `json:"name"`
@@ -35,12 +36,12 @@ type ProjectView struct {
 
 func projectView(x Access) ProjectView {
 	p := x.Project
-	return ProjectView{ID: p.ID, Key: p.Key, Name: p.Name, Description: p.Description, Hue: p.Hue, Visibility: p.Visibility, PublicReports: p.PublicReports,
+	return ProjectView{HasLogo: p.HasLogo, ID: p.ID, Key: p.Key, Name: p.Name, Description: p.Description, Hue: p.Hue, Visibility: p.Visibility, PublicReports: p.PublicReports,
 		PublicComments: p.PublicComments, SecurityContact: p.SecurityContact, TimeZone: p.Tz, Role: x.Role.String(), Archived: p.ArchivedAt != nil, Version: p.Version, CreatedAt: p.CreatedAt}
 }
 
 type CreateProject struct {
-	Key            string `json:"key" jsonschema:"2 to 12 capital letters or digits, cannot change later"`
+	Key            string `json:"key" jsonschema:"1 to 12 capital letters or digits, cannot change later"`
 	Name           string `json:"name"`
 	Description    string `json:"description,omitempty"`
 	Hue            string `json:"hue,omitempty"`
@@ -56,7 +57,7 @@ func (in *CreateProject) validate(u *db.User) error {
 	in.Key = strings.ToUpper(strings.TrimSpace(in.Key))
 	in.Name = strings.TrimSpace(in.Name)
 	if !domain.ValidKey(in.Key) {
-		return domain.Invalid("key", "Use 2 to 12 letters or digits, starting with a letter")
+		return domain.Invalid("key", "Use 1 to 12 letters or digits, starting with a letter")
 	}
 	if in.Visibility == "" {
 		in.Visibility = "private"
@@ -65,7 +66,11 @@ func (in *CreateProject) validate(u *db.User) error {
 		in.TimeZone = u.Tz
 	}
 	if in.Hue == "" {
-		in.Hue = domain.Hues[int(in.Key[0]+in.Key[1])%(len(domain.Hues)-1)]
+		hue := 0
+		for _, ch := range in.Key {
+			hue += int(ch)
+		}
+		in.Hue = domain.Hues[hue%(len(domain.Hues)-1)]
 	}
 	return validateProject(in.Name, in.Description, in.Hue, in.Visibility, in.TimeZone)
 }
@@ -503,4 +508,34 @@ func (tx *Tx) audit(ctx context.Context, action, object string, project *uuid.UU
 		data = map[string]any{}
 	}
 	return tx.Queries.Audit(ctx, db.AuditParams{ActorID: tx.actor.ID(), Client: tx.actor.Client, Action: action, Object: object, ProjectID: project, Data: raw(data), RequestID: tx.actor.RequestID})
+}
+
+func (s *Service) SaveLogo(ctx context.Context, a *Actor, key string, version int64, png []byte) error {
+	return s.tx(ctx, a, func(tx *Tx) error {
+		x, err := s.lockedProject(ctx, tx, key, Configure, version)
+		if err != nil {
+			return err
+		}
+		if len(png) == 0 {
+			err = tx.DeleteProjectLogo(ctx, x.Project.ID)
+		} else {
+			err = tx.SaveProjectLogo(ctx, x.Project.ID, png)
+		}
+		if err != nil {
+			return err
+		}
+		p, err := tx.MarkProjectLogo(ctx, x.Project.ID, len(png) > 0)
+		if err != nil {
+			return err
+		}
+		return tx.projectEvent(ctx, "project", p)
+	})
+}
+func (s *Service) Logo(ctx context.Context, a *Actor, key string) ([]byte, error) {
+	x, err := s.Allowed(ctx, a, key, ReadProject)
+	if err != nil {
+		return nil, err
+	}
+	data, err := s.q.GetProjectLogo(ctx, x.Project.ID)
+	return data, translate(err)
 }

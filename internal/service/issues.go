@@ -153,7 +153,7 @@ type CreateIssue struct {
 	Body      string           `json:"body,omitempty" jsonschema:"Markdown"`
 	StatusID  *uuid.UUID       `json:"status_id,omitempty"`
 	Group     string           `json:"group,omitempty" jsonschema:"backlog, todo, in_progress, review, testing or done"`
-	Assignee  string           `json:"assignee,omitempty" jsonschema:"login of a project member"`
+	Assignee  string           `json:"assignee,omitempty" jsonschema:"login of a project member or - for nobody"`
 	Priority  string           `json:"priority,omitempty" jsonschema:"urgent, high, normal, low or none"`
 	Reason    string           `json:"priority_reason,omitempty"`
 	Severity  string           `json:"severity,omitempty"`
@@ -231,7 +231,7 @@ func (tx *Tx) createIssue(ctx context.Context, x Access, in CreateIssue) (db.Iss
 	if arg.DueOn, err = domain.ParseDate("due_on", in.DueOn); err != nil {
 		return none, err
 	}
-	if arg.AssigneeID, err = tx.assignee(ctx, x.Project, in.Assignee); err != nil {
+	if arg.AssigneeID, err = tx.initialAssignee(ctx, x.Project, in.Assignee); err != nil {
 		return none, err
 	}
 	st, err := tx.status(ctx, x.Project.ID, in.StatusID, in.Group, domain.GroupBacklog)
@@ -366,16 +366,43 @@ func (tx *Tx) follow(ctx context.Context, i db.Issue) error {
 	return nil
 }
 
+// An explicit "-" opts out at creation. Clearing a saved assignment never reapplies a default.
+func (tx *Tx) initialAssignee(ctx context.Context, p db.Project, login string) (*uuid.UUID, error) {
+	if login == "-" {
+		return nil, nil
+	}
+	if login != "" {
+		return tx.assignee(ctx, p, login)
+	}
+	return tx.memberID(ctx, p, tx.s.DefaultAssignee(), true)
+}
+
 func (tx *Tx) assignee(ctx context.Context, p db.Project, login string) (*uuid.UUID, error) {
+	return tx.memberID(ctx, p, login, false)
+}
+
+func (tx *Tx) memberID(ctx context.Context, p db.Project, login string, optional bool) (*uuid.UUID, error) {
 	if login == "" {
 		return nil, nil
 	}
 	u, err := tx.GetUserByLogin(ctx, login)
+	if err != nil && !missing(err) {
+		return nil, err
+	}
+	if optional && missing(err) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, domain.Invalid("assignee", "Choose a member of this project")
 	}
 	role, err := tx.ProjectRole(ctx, p.ID, u.ID)
-	if err != nil || domain.ParseRole(role) < domain.RoleMember {
+	if err != nil {
+		return nil, err
+	}
+	if domain.ParseRole(role) < domain.RoleMember {
+		if optional {
+			return nil, nil
+		}
 		return nil, domain.Invalid("assignee", "Choose a member of this project")
 	}
 	return &u.ID, nil

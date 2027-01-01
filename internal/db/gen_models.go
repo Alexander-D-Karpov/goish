@@ -73,6 +73,8 @@ type Analysis struct {
 	CreatedAt   time.Time       `json:"created_at"`
 	StartedAt   *time.Time      `json:"started_at"`
 	FinishedAt  *time.Time      `json:"finished_at"`
+	RequestedBy *uuid.UUID      `json:"requested_by"`
+	Feedback    json.RawMessage `json:"feedback"`
 }
 
 type AnalysisPolicy struct {
@@ -652,6 +654,7 @@ type Project struct {
 	Version          int64      `json:"version"`
 	ArchivedAt       *time.Time `json:"archived_at"`
 	CreatedAt        time.Time  `json:"created_at"`
+	HasLogo          bool       `json:"has_logo"`
 }
 
 type ProjectBan struct {
@@ -659,6 +662,11 @@ type ProjectBan struct {
 	UserID    uuid.UUID `json:"user_id"`
 	Reason    string    `json:"reason"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type ProjectLogo struct {
+	ProjectID uuid.UUID `json:"project_id"`
+	Png       []byte    `json:"png"`
 }
 
 type ProjectStatus struct {

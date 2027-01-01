@@ -74,7 +74,7 @@ func (s *Service) SetPolicy(ctx context.Context, a *Actor, key string, in Policy
 }
 
 // untilLimit tells how long to wait when the project or the whole server has spent its day.
-func (s *Service) untilLimit(ctx context.Context, p db.AnalysisPolicy, c CodexSettings) (time.Duration, error) {
+func (s *Service) untilLimit(ctx context.Context, p db.AnalysisPolicy, c CodexSettings, requester *uuid.UUID) (time.Duration, error) {
 	day, err := s.q.SpentToday(ctx, &p.ProjectID)
 	if err != nil {
 		return 0, translate(err)
@@ -83,7 +83,15 @@ func (s *Service) untilLimit(ctx context.Context, p db.AnalysisPolicy, c CodexSe
 	if err != nil {
 		return 0, translate(err)
 	}
-	if day.Runs >= int64(p.DailyRuns) || day.Tokens >= int64(p.DailyTokens) || all.Runs >= c.DailyRuns || all.Tokens >= c.DailyTokens {
+	runsExceeded := day.Runs >= int64(p.DailyRuns) || all.Runs >= c.DailyRuns
+	if runsExceeded && requester != nil {
+		user, err := s.q.GetUser(ctx, *requester)
+		if err != nil {
+			return 0, translate(err)
+		}
+		runsExceeded = !user.IsAdmin
+	}
+	if runsExceeded || day.Tokens >= int64(p.DailyTokens) || all.Tokens >= c.DailyTokens {
 		return time.Until(s.now().UTC().Truncate(24 * time.Hour).Add(24*time.Hour + time.Minute)), nil
 	}
 	return 0, nil

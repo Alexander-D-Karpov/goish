@@ -22,16 +22,17 @@ import (
 )
 
 type Options struct {
-	BaseURL        string
-	ReportLimit    int
-	CommentLimit   int
-	StorageLimit   int64
-	ReportsPerIP   int
-	CodexAvailable bool
-	MailEnabled    bool
-	MailDomain     string
-	GiteaURL       string
-	SecretKey      []byte
+	DefaultAssignee string
+	BaseURL         string
+	ReportLimit     int
+	CommentLimit    int
+	StorageLimit    int64
+	ReportsPerIP    int
+	CodexAvailable  bool
+	MailEnabled     bool
+	MailDomain      string
+	GiteaURL        string
+	SecretKey       []byte
 }
 
 type Service struct {
@@ -63,6 +64,7 @@ func New(pool *pgxpool.Pool, opt Options, log *slog.Logger, files FileStore) *Se
 
 func (s *Service) Queries() *db.Queries        { return s.q }
 func (s *Service) Pool() *pgxpool.Pool         { return s.pool }
+func (s *Service) DefaultAssignee() string     { return s.opt.DefaultAssignee }
 func (s *Service) BaseURL() string             { return s.opt.BaseURL }
 func (s *Service) Options() Options            { return s.opt }
 func (s *Service) SetClock(f func() time.Time) { s.now = f }

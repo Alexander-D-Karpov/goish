@@ -25,18 +25,13 @@ make dev     # http://localhost:8080
 
 Local mode has no real sign-in. Put the printed `GOISH_SESSION` into a cookie named `goish` for `localhost`.
 
-## Run it on a server
-
-[docs/DEPLOY.md](docs/DEPLOY.md) is a step by step runbook, written so that an agent on your machine can follow it.
+## Documentation
 
 | Document | What is inside |
 | --- | --- |
-| [docs/DEPLOY.md](docs/DEPLOY.md) | First start, nginx, administrator, updates, rollback, backups, monitoring |
-| [docs/AUTH.md](docs/AUTH.md) | `auth.akarpov.ru` on Pocket ID, connected to Gitea and to goish |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | GitHub and Gitea sign-in, webhooks, Codex, notifications, mail, MCP clients |
 | [docs/AGENT.md](docs/AGENT.md) | How the agent works, what it may see, the memory, prompts, limits |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Packages, data, rules that must not break |
-| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | What was checked, how, and what was not |
 
 ## Work on it
 
@@ -47,7 +42,7 @@ make generate   # after a change in SQL, REST types or api/
 make help       # everything else
 ```
 
-Generated files are committed, CI fails when they are out of date: `internal/db/*.gen.go`, `api/openapi.yaml`, `client/types.go`, `internal/web/static/js/ru.js`. Notes for coding agents are in [CLAUDE.md](CLAUDE.md).
+Generated files are committed, CI fails when they are out of date: `internal/db/*.gen.go`, `api/openapi.yaml`, `client/types.go`, `internal/web/static/js/ru.js`.
 
 ## Use the API
 

@@ -103,6 +103,7 @@ func functions(lang string, assets *Assets, now func() time.Time) template.FuncM
 		"dict": dict, "list": func(v ...any) []any { return v }, "strings": func(v ...string) []string { return v },
 		"has":     func(l []string, v string) bool { return slices.Contains(l, v) },
 		"join":    strings.Join,
+		"grouped": grouped,
 		"lower":   strings.ToLower,
 		"initial": initial,
 		"text":    text,
@@ -174,6 +175,14 @@ func functions(lang string, assets *Assets, now func() time.Time) template.FuncM
 }
 
 var moderationNames = map[string]string{"trap": "A hidden field was filled in", "repeated": "The same text was sent again", "copied": "Other accounts sent the same text", "links": "Too many links"}
+
+func grouped(n int64) string {
+	s := fmt.Sprint(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "\u202f" + s[i:]
+	}
+	return s
+}
 
 func text(v any) string {
 	switch v := v.(type) {

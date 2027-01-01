@@ -34,10 +34,10 @@
 
 {{define "cards"}}{{range .Column.Cards}}{{template "card" (dict "C" . "View" $.View "Edit" $.Edit)}}{{end}}{{if .Column.Next}}<button class="add" type="button" data-more="{{.Column.Next}}">{{t "Show more"}}</button>{{end}}{{end}}
 
-{{define "board"}}{{$b := .}}{{$open := param .Page.Here "col"}}<div class="board" id="part-board" data-board="{{if .Data.Personal}}me{{else}}project{{end}}" data-mode="{{.Data.Mode}}" data-query="{{.Data.Filter.Encode}}" data-all="{{if .Data.AllDone}}1{{end}}" data-edit="{{if .Data.Edit}}1{{end}}">
+{{define "board"}}{{$b := .}}{{$open := .Data.SelectedColumn .Page.Here}}<div class="board" id="part-board" data-board="{{if .Data.Personal}}me{{else}}project{{end}}" data-mode="{{.Data.Mode}}" data-query="{{.Data.Filter.Encode}}" data-all="{{if .Data.AllDone}}1{{end}}" data-edit="{{if .Data.Edit}}1{{end}}">
 {{range .Data.Columns}}{{$id := column .}}{{$fold := or (eq .Group "backlog") (eq .Group "done")}}
 {{if $fold}}<button class="rail" type="button" data-rail="{{$id}}" aria-expanded="false" aria-label="{{t "Open %s" (t .Name)}}"><span class="num" data-total="{{$id}}">{{.Total}}</span><span>{{t .Name}}</span></button>{{end}}
-<section class="col{{if $fold}} folded{{end}}{{if or (eq $open $id) (and (not $open) (eq .Group "in_progress"))}} shown{{end}}" id="col-{{$id}}" data-col="{{$id}}" data-group="{{.Group}}" data-name="{{t .Name}}" data-limit="{{with .Limit}}{{.}}{{end}}" data-wip="{{.Mode}}" aria-label="{{t .Name}}">
+<section class="col{{if $fold}} folded{{end}}{{if eq $open $id}} shown{{end}}" id="col-{{$id}}" data-col="{{$id}}" data-group="{{.Group}}" data-name="{{t .Name}}" data-limit="{{with .Limit}}{{.}}{{end}}" data-wip="{{.Mode}}" aria-label="{{t .Name}}">
 <div class="col-head st-{{.Group}}"><h2>{{t .Name}}</h2><span class="muted num"><span data-total="{{$id}}">{{.Total}}</span>{{if .Limit}}/{{num .Limit}}{{end}}</span><span class="sum num" data-work title="{{t "Estimated work"}}">{{if .Minutes}}{{work .Minutes}}{{end}}</span>{{if $fold}}<button class="btn plain icon small" type="button" data-fold="{{$id}}" aria-label="{{t "Collapse"}}">{{template "i" "left"}}</button>{{end}}</div>
 <div class="cards">{{template "cards" (dict "Column" . "View" (pickView $b.Data.Personal) "Edit" $b.Data.Edit)}}</div>
 {{if and (eq .Group "done") (not $b.Data.AllDone) .Hidden}}<a class="add" href="{{query $b.Page.Here "all_done" "1" "col" $id}}">{{t "Show older"}}</a>{{end}}
@@ -45,7 +45,7 @@
 </section>{{end}}
 </div>{{end}}
 
-{{define "column-tabs"}}{{$open := param .Page.Here "col"}}<div class="seg only-m" id="part-tabs" role="group" aria-label="{{t "Status"}}">{{range .Data.Columns}}{{$id := column .}}<a href="{{query $.Page.Here "col" $id}}" data-tab="{{$id}}"{{if or (eq $open $id) (and (not $open) (eq .Group "in_progress"))}} aria-current="true"{{end}}>{{t .Name}} <span class="num" data-total="{{$id}}">{{.Total}}</span></a>{{end}}</div>{{end}}
+{{define "column-tabs"}}{{$open := .Data.SelectedColumn .Page.Here}}<div class="seg only-m" id="part-tabs" role="group" aria-label="{{t "Status"}}">{{range .Data.Columns}}{{$id := column .}}<a href="{{query $.Page.Here "col" $id}}" data-tab="{{$id}}"{{if eq $open $id}} aria-current="true"{{end}}>{{t .Name}} <span class="num" data-total="{{$id}}">{{.Total}}</span></a>{{end}}</div>{{end}}
 
 {{define "rows"}}<div class="scroll"><table class="t"><thead><tr>
 <th scope="col" style="width: 50%">{{t "Issue"}}</th><th scope="col" style="width: 12%">{{t "Priority"}}</th><th scope="col" class="wide" style="width: 13%">{{t "Status"}}</th><th scope="col" class="wide" style="width: 10%">{{t "Estimate"}}</th><th scope="col" style="width: 9%">{{t "Due"}}</th><th scope="col" class="wide" style="width: 6%"><span class="sr">{{t "Assignee"}}</span></th></tr></thead>
@@ -93,3 +93,5 @@
 {{define "actor-name"}}{{if eq .Source "codex"}}Codex{{else if eq .Source "system"}}goish{{else if .Client}}{{t "%s for %s" .Client .Actor}}{{else}}{{.Actor}}{{end}}{{end}}
 
 {{define "secret-box"}}<template id="secret-box"><div class="notice ok" style="flex-wrap: wrap">{{template "i" "check"}}<div class="grow stack" style="gap: 8px; min-width: 0"><span data-say></span><div class="code" data-secret style="color: var(--ink)"></div></div><button class="btn" type="button" data-copy-secret>{{template "i" "copy"}}{{t "Copy"}}</button></div></template>{{end}}
+
+{{define "logo"}}<img class="project-logo" src="/logo/{{.Key}}?v={{.Version}}" alt="" width="32" height="32">{{end}}

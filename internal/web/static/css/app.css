@@ -566,3 +566,52 @@ summary { cursor: pointer }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important } }
 @media print { .side, .tabbar, .toasts, .actions { display: none !important } .frame { display: block } }
+
+.assignment { flex-wrap: nowrap; width: 100% }
+.assignment select { min-width: 0; flex: 1; padding: 5px 6px }
+.prepared-facts dd .muted { flex-basis: 100%; line-height: 1.45 }
+.feedback { line-height: 1.5; overflow-wrap: anywhere }
+.feedback textarea { width: 100%; resize: vertical }
+.feedback p { margin-top: 8px; white-space: pre-line }
+.items > .done-divider { margin-top: 18px; border-top: 2px solid currentColor; font-weight: 600 }
+
+.project-logo { flex: none; object-fit: contain; vertical-align: middle; border-radius: 22%; width: 30px; height: 30px }
+.nav .project-logo, .issue-toolbar .project-logo { width: 20px; height: 20px }
+.project-hero { gap: 16px; align-items: center }
+.project-hero > .stack { gap: 6px; min-width: min(160px, 55%); flex-basis: 42%; overflow-wrap: anywhere }
+.project-hero .key-big { align-self: center }
+.project-hero .project-logo { width: 68px; height: 68px }
+.catalog-intro, .catalog-title { display: flex; align-items: center; gap: 14px }
+.catalog-intro { justify-content: space-between; flex-wrap: wrap }
+.catalog-intro p { margin-top: 10px; font-variant-numeric: tabular-nums }
+.catalog-intro .bigfind { flex: 0 1 360px; min-width: 0 }
+.catalog-cards { list-style: none; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)) }
+.catalog-cards li { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 14px; position: relative; transition: border-color .15s }
+.catalog-cards li:hover { border-color: var(--p) }
+.catalog-title { font-size: 18px; gap: 10px; min-height: 38px }
+.catalog-title::after { content: ""; position: absolute; inset: 0 }
+.catalog-title strong { flex: 1; overflow-wrap: anywhere }
+.catalog-title .project-logo { width: 38px; height: 38px }
+.catalog-cards p { line-height: 1.5 }
+.catalog-cards li > .row { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); position: relative; font-size: 13px }
+.catalog-count { color: var(--muted) }
+.catalog-count.active { font-weight: 600; color: var(--pi) }
+.issue-toolbar { flex-wrap: nowrap; gap: 6px }
+.issue-toolbar .btn { flex: none }
+@media (max-width: 1100px) {
+  .issue-toolbar > .wide, .issue-toolbar > .tag:not(.ok), .issue-toolbar > a.stub, .brief-button span { display: none !important }
+  .issue-toolbar .brief-button { padding: 0; width: var(--tap) }
+}
+@media (max-width: 719px) {
+  .main > .issue-toolbar > .grow { display: block; min-width: 0 }
+  .issue-toolbar { padding-inline: 8px; gap: 3px }
+  .issue-toolbar .btn { width: 38px; height: 40px; padding: 0 }
+  .finish-button span { display: none }
+  .project-hero .project-logo { width: 50px; height: 50px }
+  .project-hero .key-big { font-size: 22px }
+  .catalog-intro .bigfind { flex-grow: 1 }
+}
+@media (max-width: 400px) {
+  .issue-toolbar .btn.icon, .issue-toolbar .btn.brief-button, .issue-toolbar .btn.finish-button { width: 36px }
+  .issue-toolbar .stub, .issue-toolbar .tag { max-width: 23vw; overflow: hidden; text-overflow: ellipsis }
+}

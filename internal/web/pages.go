@@ -19,6 +19,26 @@ type boardData struct {
 	Statuses []db.ProjectStatus
 }
 
+// SelectedColumn keeps the mobile tab and its visible cards in sync after a live refresh.
+func (d boardData) SelectedColumn(here string) string {
+	selected := param(here, "col")
+	target := "in_progress"
+	if d.Mode == "plan" {
+		target = "todo"
+	}
+	fallback := ""
+	for _, c := range d.Columns {
+		id := columnID(c)
+		if selected == id {
+			return id
+		}
+		if fallback == "" || c.Group == target {
+			fallback = id
+		}
+	}
+	return fallback
+}
+
 func (p *page) filter() service.Filter { return service.FilterFrom(p.URL.Query()) }
 
 func (p *page) home() error {
@@ -91,7 +111,14 @@ func (p *page) catalog() error {
 	}
 	p.view.Bare = true
 	p.view.Meta = Meta{Title: "goish", Description: p.t("Report a bug or follow what is being fixed"), URL: p.view.base + "/", Image: p.view.base + "/og/goish.png", Index: true}
-	return p.render("catalog", p.t("Public projects"), list)
+	var total int64
+	for _, v := range list {
+		total += v.Open
+	}
+	return p.render("catalog", p.t("Public projects"), struct {
+		Projects []service.ProjectView
+		Total    int64
+	}{list, total})
 }
 
 func (p *page) projects() error {

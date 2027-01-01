@@ -13,6 +13,11 @@ import (
 
 func (p *page) ideas() error {
 	f := service.IdeaFilter{Search: p.query("q"), State: p.query("state"), Tag: p.query("tag"), Project: p.query("project"), Collection: p.query("collection"), Sort: p.query("sort"), Deleted: p.query("deleted") == "1"}
+	if f.State == "all" {
+		f.State = ""
+	} else if f.State == "" && !f.Deleted && f.Search == "" && f.Tag == "" && f.Project == "" && f.Collection == "" {
+		f.State = "new"
+	}
 	list, err := p.web.svc.Ideas(p.ctx(), p.actor, f)
 	if err != nil {
 		return err

@@ -68,7 +68,7 @@
 {{else}}<a href="/">{{template "i" "grid"}}{{t "Public projects"}}</a>{{end}}
 </nav>
 {{if .Pinned}}<div class="side-h"><span>{{t "Pinned"}}</span></div>
-<nav class="nav" aria-label="{{t "Pinned projects"}}">{{range .Pinned}}<a class="hue-{{.Hue}}" href="/p/{{.Key}}/board"{{if and $.Quiet (same $.Project .Key)}} aria-current="page"{{end}}><span class="pk" aria-hidden="true"></span><span class="cut">{{.Name}}</span>{{with .Open}}<b>{{.}}</b>{{end}}</a>{{end}}</nav>{{end}}
+<nav class="nav" aria-label="{{t "Pinned projects"}}">{{range .Pinned}}<a class="hue-{{.Hue}}" href="/p/{{.Key}}/board"{{if and $.Quiet (same $.Project .Key)}} aria-current="page"{{end}}>{{if .HasLogo}}{{template "logo" .}}{{else}}<span class="pk" aria-hidden="true"></span>{{end}}<span class="cut">{{.Name}}</span>{{with .Open}}<b>{{.}}</b>{{end}}</a>{{end}}</nav>{{end}}
 <div class="side-foot">{{with .User}}<a class="btn plain grow" href="/settings" style="justify-content: flex-start; padding: 0 6px">{{template "who" (dict "ID" .ID "Name" .Login)}}<span class="cut">{{.Name}}</span></a>{{else}}<a class="btn primary grow" href="/login?next={{$.Here}}">{{t "Sign in"}}</a>{{end}}
 <button class="btn plain icon" type="button" data-theme-switch aria-label="{{t "Switch theme"}}">{{template "i" "moon"}}</button></div>
 </aside>{{end}}
@@ -81,6 +81,6 @@
 <a href="/search"{{if eq $on "search"}} aria-current="page"{{end}}>{{template "i" "search"}}{{t "Search"}}</a>
 </nav>{{end}}{{end}}
 
-{{define "me"}}{{with .User}}<a class="who me menu only-m" href="/menu" aria-label="{{t "Projects and settings"}}">{{initial .Name}}</a>{{end}}{{end}}
+{{define "me"}}{{with .User}}<a class="who me menu only-m" href="/menu" aria-label="{{t "Projects and settings"}}"><img src="/avatar/{{.ID}}" alt="" width="30" height="30"></a>{{end}}{{end}}
 
 {{define "new"}}<a class="btn primary wide" href="/new{{with .Project}}?project={{.Key}}{{end}}" data-modal>{{template "i" "plus"}}{{t "New issue"}}</a>{{end}}

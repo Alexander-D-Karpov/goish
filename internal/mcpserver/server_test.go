@@ -243,3 +243,29 @@ func TestT46Stdio(t *testing.T) {
 	cancel()
 	<-ended
 }
+
+func TestCreateProjectDirectly(t *testing.T) {
+	svc, base := serve(t)
+	a := testkit.User(t, svc, "owner")
+	if _, err := svc.Pool().Exec(t.Context(), "update users set is_admin=true where id=$1", a.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	a.User.IsAdmin = true
+	testkit.Project(t, svc, a, "AEGO", false)
+	args := map[string]any{"key": "C", "name": "Concord", "request_id": uuid.NewString()}
+	restricted := connect(t, base, token(t, svc, a, []string{"AEGO"}, service.AllScopes...))
+	if got, ok := call(t, restricted, "create_project", args); ok {
+		t.Fatal("scoped token created a project", got)
+	}
+	v, err := svc.CreateToken(t.Context(), a, service.TokenInput{Name: "all", Kind: "mcp", AllProjects: true, Scopes: service.AllScopes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := connect(t, base, v.Secret)
+	for range 2 {
+		got, ok := call(t, c, "create_project", args)
+		if !ok || got["key"] != "C" || got["visibility"] != "private" {
+			t.Fatal(got)
+		}
+	}
+}

@@ -162,3 +162,16 @@ select project_id from board_projects where user_id = $1;
 
 -- name: SetPullRules :one
 update projects set pull_opened_status = $2, pull_merged_status = $3, version = version + 1 where id = $1 returning *;
+
+-- name: GetProjectLogo :one
+select png from project_logos where project_id = $1;
+
+-- name: SaveProjectLogo :exec
+insert into project_logos(project_id, png) values($1,$2)
+on conflict(project_id) do update set png=excluded.png;
+
+-- name: DeleteProjectLogo :exec
+delete from project_logos where project_id=$1;
+
+-- name: MarkProjectLogo :one
+update projects set has_logo=$2, version=version+1 where id=$1 returning *;
