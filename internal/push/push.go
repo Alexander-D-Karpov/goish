@@ -14,6 +14,7 @@ import (
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 
+	"go.akarpov.ru/goish/internal/domain"
 	"go.akarpov.ru/goish/internal/i18n"
 	"go.akarpov.ru/goish/internal/metrics"
 	"go.akarpov.ru/goish/internal/service"
@@ -117,6 +118,12 @@ func Text(l service.Letter) (string, string) {
 		return i18n.T(lang, "You are invited to %s", l.Get("name")), i18n.T(lang, "Open the tracker to accept")
 	case "transfer":
 		return i18n.T(lang, "You are offered to own %s", l.Get("name")), i18n.T(lang, "Open the tracker to accept")
+	}
+	if l.Get("to_group") == domain.GroupTesting {
+		return i18n.T(lang, "%s is ready for testing", l.Issue), l.Title
+	}
+	if l.Agent() && l.Get("change") == "created" {
+		return i18n.T(lang, "Agent created %s", l.Issue), l.Title
 	}
 	head := i18n.T(lang, headlines[l.Kind], l.Issue)
 	if to := l.Get("to"); l.Kind == "status" && to != "" {

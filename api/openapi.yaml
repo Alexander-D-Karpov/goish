@@ -8408,6 +8408,12 @@ paths:
               properties:
                 id:
                   type: integer
+                ids:
+                  items:
+                    type: integer
+                  type:
+                    - "null"
+                    - array
                 up_to:
                   type: integer
               type: object

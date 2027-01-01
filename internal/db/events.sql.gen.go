@@ -230,7 +230,7 @@ func (q *Queries) ListFailedJobs(ctx context.Context) ([]Job, error) {
 const listNotifications = `-- name: ListNotifications :many
 select n.id, n.user_id, n.event_id, n.kind, n.issue_id, n.idea_id, n.actor_id, n.data, n.read_at, n.created_at, coalesce(p.key || '-' || i.number, '')::text as issue_key, coalesce(i.title, d.title, '')::text as title, coalesce(p.hue, '')::text as hue, coalesce(u.login, '')::text as actor_login
 from notifications n left join issues i on i.id = n.issue_id left join projects p on p.id = i.project_id left join ideas d on d.id = n.idea_id left join users u on u.id = n.actor_id
-where n.user_id = $1 and (n.issue_id is null or (i.hidden_at is null and i.project_id in (select visible_projects($1, null)))) and ($2::bigint = 0 or n.id < $2) order by n.id desc limit 50
+where n.user_id = $1 and not (n.kind = 'agent' and n.actor_id = n.user_id and coalesce(n.data->>'change','') in ('comment','assignee','status') and coalesce(n.data->>'to_group','') <> 'testing' and coalesce(n.data->>'to','') not in ('Testing','Тестирование')) and (n.issue_id is null or (i.hidden_at is null and i.project_id in (select visible_projects($1, null)))) and ($2::bigint = 0 or n.id < $2) order by n.id desc limit 50
 `
 
 type ListNotificationsRow struct {
@@ -566,7 +566,7 @@ func (q *Queries) TakeOutbox(ctx context.Context, limit int32) ([]Outbox, error)
 }
 
 const unreadCount = `-- name: UnreadCount :one
-select count(*) from notifications n left join issues i on i.id = n.issue_id where n.user_id = $1 and n.read_at is null and (n.issue_id is null or (i.hidden_at is null and i.project_id in (select visible_projects($1, null))))
+select count(*) from notifications n left join issues i on i.id = n.issue_id where n.user_id = $1 and not (n.kind = 'agent' and n.actor_id = n.user_id and coalesce(n.data->>'change','') in ('comment','assignee','status') and coalesce(n.data->>'to_group','') <> 'testing' and coalesce(n.data->>'to','') not in ('Testing','Тестирование')) and n.read_at is null and (n.issue_id is null or (i.hidden_at is null and i.project_id in (select visible_projects($1, null))))
 `
 
 func (q *Queries) UnreadCount(ctx context.Context, userID uuid.UUID) (int64, error) {

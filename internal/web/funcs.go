@@ -37,7 +37,7 @@ var (
 	releaseNames  = map[string]string{"planned": "Planned", "active": "In progress", "released": "Released", "cancelled": "Cancelled"}
 	sourceNames   = map[string]string{"github": "GitHub", "gitea": "Gitea"}
 	relationNames = map[string]string{"related": "Related", "blocks": "Blocks", "blocked_by": "Blocked by", "duplicate": "Looks like a duplicate", "regression": "May be a regression", "mentioned": "Mentioned in"}
-	noticeNames   = map[string]string{"assigned": "Someone assigns me", "mention": "Someone mentions me", "comment": "Comments on issues I follow", "status": "Status changes", "question": "The team asks about my report", "reply": "An author answers a question", "report": "New reports in my projects", "decision": "Decisions on my reports", "due": "Due date is close or missed", "reminder": "Time to return to an idea", "unblocked": "A blocker of my issue closes", "agent": "My agent takes an issue"}
+	noticeNames   = map[string]string{"assigned": "Someone assigns me", "mention": "Someone mentions me", "comment": "Comments on issues I follow", "status": "Status changes", "question": "The team asks about my report", "reply": "An author answers a question", "report": "New reports in my projects", "decision": "Decisions on my reports", "due": "Due date is close or missed", "reminder": "Time to return to an idea", "unblocked": "A blocker of my issue closes", "agent": "My agent creates an issue or hands it over for testing"}
 	scopeNames    = map[string]string{"projects:read": "Read projects and columns", "projects:write": "Change project settings", "projects:create": "Create projects after your confirmation", "issues:read": "Read issues and comments", "issues:write": "Create and edit issues", "issues:move": "Move and close issues", "issues:claim": "Take the next free issue", "issues:priority": "Set priority", "issues:estimate": "Set estimates", "issues:batch": "Change many issues after your confirmation", "comments:write": "Comment", "reports:write": "Send reports", "triage:read": "Read the inbox", "triage:write": "Decide on reports", "releases:write": "Manage releases", "analysis:read": "Read Codex results", "analysis:run": "Start Codex analysis", "memory:read": "Read decisions of projects", "memory:write": "Write decisions of projects", "plan:read": "Read my plan and notifications", "plan:write": "Change my plan", "ideas:read": "Read my private ideas", "ideas:write": "Write my private ideas", "ideas:convert": "Turn ideas into issues after your confirmation"}
 )
 
@@ -327,7 +327,7 @@ func options(pairs ...string) []option {
 
 var noticeTexts = map[string]string{
 	"assigned": "%s changed the assignee", "mention": "%s mentioned you", "comment": "%s commented", "status": "%s changed the status", "question": "%s asks you for details", "reply": "%s answered your question",
-	"report": "%s sent a report", "decision": "%s decided on your report", "agent": "%s took your issue", "transfer": "%s offers you to own the project",
+	"report": "%s sent a report", "decision": "%s decided on your report", "agent": "%s updated the issue", "transfer": "%s offers you to own the project",
 }
 
 // treeDepth counts parents of a line in a plan that is not saved yet.
@@ -357,6 +357,24 @@ func noticeText(lang string, n service.Notice) string {
 	who := n.Actor
 	if who == "" {
 		who = "goish"
+	}
+	if n.Agent() {
+		if n.Kind == "agent" {
+			who = i18n.T(lang, "Your agent")
+		} else {
+			who = i18n.T(lang, "Agent of %s", who)
+		}
+		if n.Get("change") == "created" {
+			return i18n.T(lang, "%s created an issue", who)
+		}
+	}
+	if n.Get("change") == "status" {
+		if n.Get("to_group") == domain.GroupTesting || n.Get("to") == "Testing" {
+			return i18n.T(lang, "%s handed the issue over for testing", who)
+		}
+		if to := n.Get("to"); to != "" {
+			return i18n.T(lang, "%s moved the issue to %s", who, i18n.T(lang, to))
+		}
 	}
 	if f := noticeTexts[n.Kind]; f != "" {
 		return i18n.T(lang, f, who)

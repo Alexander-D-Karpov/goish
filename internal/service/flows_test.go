@@ -701,3 +701,36 @@ func TestChatQueue(t *testing.T) {
 		t.Fatalf("final messages: %+v", list)
 	}
 }
+
+func TestAgentMilestones(t *testing.T) {
+	s := testkit.Service(t)
+	ctx := t.Context()
+	a, b := testkit.User(t, s, "owner"), testkit.User(t, s, "dev")
+	testkit.Project(t, s, a, "APP", false)
+	testkit.Member(t, s, a, "APP", "dev", "member")
+	agent := service.As(*a.User, domain.SourceMCP)
+	testkit.Issue(t, s, a, "APP", service.CreateIssue{})
+	i := testkit.Issue(t, s, agent, "APP", service.CreateIssue{Assignee: "dev"})
+	for _, group := range []string{"in_progress", "review", "testing"} {
+		i.Version = must(s.Move(ctx, agent, i.Key, service.Move{Group: group, Version: i.Version}))(t).Version
+	}
+	must(s.AddComment(ctx, agent, i.Key, service.AddComment{Body: "progress"}))(t)
+	deliver(t, s)
+	r, n, err := s.Notifications(ctx, a, 0)
+	ok(t, err)
+	if len(r) != 2 || n != 2 || r[0].Get("to_group") != "testing" || r[1].Get("change") != "created" || !r[1].Agent() {
+		t.Fatalf("%+v", r)
+	}
+	ok(t, s.ReadVisible(ctx, b, []int64{r[1].ID}))
+	ok(t, s.ReadVisible(ctx, a, []int64{r[0].ID}))
+	r, n, err = s.Notifications(ctx, a, 0)
+	ok(t, err)
+	if n != 1 || !r[0].Read || r[1].Read {
+		t.Fatal("incorrect read state")
+	}
+	other, _, err := s.Notifications(ctx, b, 0)
+	ok(t, err)
+	if len(other) < 2 || !other[0].Agent() {
+		t.Fatal("other agent")
+	}
+}

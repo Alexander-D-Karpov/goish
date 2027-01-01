@@ -20,6 +20,7 @@ const (
 )
 
 type change struct {
+	ToGroup     string      `json:"to_group"`
 	Change      string      `json:"change"`
 	Users       []uuid.UUID `json:"users"`
 	Mentioned   []uuid.UUID `json:"mentioned"`
@@ -31,6 +32,10 @@ type change struct {
 	Project     string      `json:"project,omitempty"`
 	Name        string      `json:"name,omitempty"`
 	Role        string      `json:"role,omitempty"`
+}
+
+func (c change) agent() bool {
+	return c.Source == domain.SourceMCP || c.Source == domain.SourceCodex || (c.Source == domain.SourceHuman && c.Client == chatClient)
 }
 
 // Deliver turns stored events into notifications; repeated runs add nothing twice.
@@ -99,6 +104,9 @@ func (tx *Tx) deliver(ctx context.Context, o db.Outbox) error {
 	add("mention", c.Mentioned...)
 	switch c.Change {
 	case "created", "assignee":
+		if c.Change == "created" && c.agent() {
+			addOne("agent", o.ActorID)
+		}
 		if !same(c.Assignee, c.WasAssignee) {
 			addOne("assigned", c.Assignee)
 			addOne("assigned", c.WasAssignee)
@@ -121,6 +129,12 @@ func (tx *Tx) deliver(ctx context.Context, o db.Outbox) error {
 	case "comment":
 		add("comment", followers...)
 	case "status":
+		if c.ToGroup == domain.GroupTesting {
+			addOne("status", i.AssigneeID)
+			if c.agent() {
+				addOne("agent", o.ActorID)
+			}
+		}
 		add("status", append(followers, i.AuthorID)...)
 	case "accepted", "rejected":
 		add("decision", append(followers, i.AuthorID)...)
@@ -142,12 +156,12 @@ func (tx *Tx) send(ctx context.Context, o db.Outbox, c change, to map[uuid.UUID]
 	}
 	for id, kind := range to {
 		if o.ActorID != nil && *o.ActorID == id {
-			if c.Source != domain.SourceMCP && c.Source != domain.SourceAPI {
-				if c.Source != domain.SourceCodex && c.Source != domain.SourceSystem {
-					continue
-				}
-			} else {
+			switch {
+			case c.agent() && (c.Change == "created" || c.Change == "status" && c.ToGroup == domain.GroupTesting):
 				kind = "agent"
+			case c.Source == domain.SourceSystem:
+			default:
+				continue
 			}
 		}
 		u, err := tx.GetUser(ctx, id)
@@ -166,7 +180,7 @@ func (tx *Tx) send(ctx context.Context, o db.Outbox, c change, to map[uuid.UUID]
 				continue
 			}
 		}
-		n, err := tx.AddNotification(ctx, db.AddNotificationParams{UserID: id, EventID: o.ID, Kind: kind, IssueID: o.IssueID, IdeaID: o.IdeaID, ActorID: o.ActorID, Data: raw(map[string]any{"change": c.Change, "to": c.To, "source": c.Source, "client": c.Client, "project": c.Project, "name": c.Name, "role": c.Role})})
+		n, err := tx.AddNotification(ctx, db.AddNotificationParams{UserID: id, EventID: o.ID, Kind: kind, IssueID: o.IssueID, IdeaID: o.IdeaID, ActorID: o.ActorID, Data: raw(map[string]any{"change": c.Change, "to": c.To, "to_group": c.ToGroup, "source": c.Source, "client": c.Client, "project": c.Project, "name": c.Name, "role": c.Role})})
 		if missing(err) {
 			continue
 		}
@@ -212,6 +226,8 @@ type Notice struct {
 
 func (n Notice) Get(name string) string { return asString(decode[map[string]any](n.Data)[name]) }
 
+func (n Notice) Agent() bool { return n.Kind == "agent" || decode[change](n.Data).agent() }
+
 func (s *Service) Notifications(ctx context.Context, a *Actor, before int64) ([]Notice, int64, error) {
 	if err := a.personal(ScopePlanRead); err != nil {
 		return nil, 0, err
@@ -233,9 +249,31 @@ func (s *Service) ReadNotifications(ctx context.Context, a *Actor, upTo, one int
 		return err
 	}
 	if one > 0 {
-		return translate(s.q.ReadNotification(ctx, a.User.ID, one))
+		return s.ReadVisible(ctx, a, []int64{one})
 	}
-	return translate(s.q.ReadNotifications(ctx, a.User.ID, upTo))
+	return s.markNotices(ctx, a, upTo, nil)
+}
+
+// ReadVisible marks exactly the IDs observed in the foreground tab, including nonconsecutive rows.
+func (s *Service) ReadVisible(ctx context.Context, a *Actor, ids []int64) error {
+	if err := a.personal(ScopePlanWrite); err != nil {
+		return err
+	}
+	if len(ids) == 0 || len(ids) > 50 {
+		return domain.ErrInvalid
+	}
+	return s.markNotices(ctx, a, 0, ids)
+}
+
+func (s *Service) markNotices(ctx context.Context, a *Actor, upTo int64, ids []int64) error {
+	return s.tx(ctx, a, func(tx *Tx) error {
+		result, err := tx.Exec(ctx, `update notifications set read_at=now() where user_id=$1 and read_at is null and (id<=$2 or id=any($3::bigint[]))`, a.User.ID, upTo, ids)
+		if err != nil || result.RowsAffected() == 0 {
+			return err
+		}
+		_, err = tx.AddOutbox(ctx, db.AddOutboxParams{Kind: "notification", UserID: a.ID(), Data: raw(map[string]any{})})
+		return err
+	})
 }
 
 // Letter is a notification with everything a push or a mail may show to its owner.

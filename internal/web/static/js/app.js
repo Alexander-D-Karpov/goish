@@ -244,3 +244,39 @@ function showTiming() {
 const timed = () => setTimeout(showTiming, 0);
 if (document.readyState === "complete") timed();
 else addEventListener("load", timed, { once: true });
+
+// Mark only notices actually seen in a foreground tab. A burst of rows is one request.
+if (page === "notifications" && "IntersectionObserver" in window) {
+  const seen = new Set(), visible = new Set();
+  const mark = later(async () => {
+    if (document.hidden) return;
+    const rows = [...visible].filter(row => row.isConnected && row.dataset.read && !seen.has(row.dataset.read));
+    const ids = rows.map(row => Number(row.dataset.read));
+    if (!ids.length) return;
+    for (const id of ids) seen.add(String(id));
+    try {
+      await api("POST", "/notifications/read", { ids });
+      await refresh("list,tabs,side");
+    } catch (error) {
+      for (const id of ids) seen.delete(String(id));
+      report(error);
+    }
+  }, 650);
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.intersectionRatio >= 0.6) visible.add(entry.target);
+      else visible.delete(entry.target);
+    }
+    mark();
+  }, { threshold: 0.6 });
+  function watchNotices() {
+    observer.disconnect();
+    visible.clear();
+    for (const node of $$('a[data-read]:not([data-read=""])')) observer.observe(node);
+    const all = $('header form[action$="/notifications/read"]');
+    if (all && !$('#part-tabs .num')) all.hidden = true;
+  }
+  document.addEventListener("patched", watchNotices);
+  document.addEventListener("visibilitychange", mark);
+  watchNotices();
+}

@@ -85,9 +85,13 @@ func (a *API) account() {
 		return out, err
 	}, params("cursor"))
 	add(a, "POST", "/notifications/read", "Mark one notification or everything up to one as read", func(c *call, in struct {
-		UpTo int64 `json:"up_to,omitempty"`
-		ID   int64 `json:"id,omitempty"`
+		IDs  []int64 `json:"ids,omitempty"`
+		UpTo int64   `json:"up_to,omitempty"`
+		ID   int64   `json:"id,omitempty"`
 	}) (none, error) {
+		if in.IDs != nil {
+			return none{}, c.svc.ReadVisible(c.Context(), c.actor, in.IDs)
+		}
 		return none{}, c.svc.ReadNotifications(c.Context(), c.actor, in.UpTo, in.ID)
 	})
 	add(a, "POST", "/me/push", "Turn on notifications in this browser", func(c *call, in service.PushInput) (none, error) {
