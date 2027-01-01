@@ -26,6 +26,7 @@ type ChatAction struct {
 	Group     string           `json:"group"`
 	DueOn     string           `json:"due_on"`
 	Labels    []string         `json:"labels"`
+	NewLabel  string           `json:"new_label"`
 	Checklist []string         `json:"checklist"`
 	Relation  string           `json:"relation"`
 	Target    string           `json:"target"`
@@ -392,12 +393,13 @@ func (s *Service) performAction(ctx context.Context, a *Actor, act ChatAction) (
 	project := strings.ToUpper(act.Project)
 	switch act.Kind {
 	case "create_issue":
-		labels, err := s.labelIDs(ctx, a, project, act.Labels)
-		if err != nil {
-			return "", err
-		}
-		r, err := s.CreateIssue(ctx, a, project, CreateIssue{Type: act.Type, Title: act.Title, Body: act.Body, Priority: act.Priority, Severity: act.Severity, Group: act.Group, DueOn: act.DueOn, Labels: labels, Checklist: act.Checklist, Estimate: act.Estimate, Decisions: parseIDs(act.Decisions)})
-		return r.Key, err
+		var key string
+		err := s.tx(ctx, a, func(tx *Tx) error {
+			var err error
+			key, err = tx.createFromChat(ctx, act)
+			return err
+		})
+		return key, err
 	case "create_tree":
 		var refs []IssueRef
 		err := s.tx(ctx, a, func(tx *Tx) error {
@@ -456,23 +458,6 @@ func parseIDs(in []string) []uuid.UUID {
 		}
 	}
 	return out
-}
-
-func (s *Service) labelIDs(ctx context.Context, a *Actor, key string, names []string) ([]uuid.UUID, error) {
-	if len(names) == 0 {
-		return nil, nil
-	}
-	all, err := s.Labels(ctx, a, key)
-	if err != nil {
-		return nil, err
-	}
-	var ids []uuid.UUID
-	for _, l := range all {
-		if slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(n, l.Name) }) {
-			ids = append(ids, l.ID)
-		}
-	}
-	return ids, nil
 }
 
 // ChatDecision applies, skips or takes back one action of an answer.

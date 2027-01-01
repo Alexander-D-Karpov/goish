@@ -297,6 +297,13 @@ func changing() []tool {
 			in.Version = in.Expected
 			return s.TriageIssue(c, a, in.Issue, in.TriageInput)
 		}),
+		define("ensure_label", "Reuse an existing project label, creating one reusable category only if missing.", writes, scopes(service.ScopeProjectsWrite), func(c ctx, s svc, a actor, in struct {
+			write
+			projectIn
+			Name string `json:"name"`
+		}) (service.LabelView, error) {
+			return s.EnsureLabel(c, a, in.projectIn.key(), in.Name)
+		}),
 		define("create_issue", "Create a work issue, an epic, a story or a subtask.", writes, scopes(service.ScopeIssuesWrite), func(c ctx, s svc, a actor, in struct {
 			write
 			projectIn
@@ -324,9 +331,14 @@ func changing() []tool {
 		}),
 		define("estimate_history", "Project median actual effort as a percentage of likely estimates, by type and scope.", reads, scopes(service.ScopeIssuesRead), func(c ctx, s svc, a actor, in projectIn) (struct {
 			Items []service.Calibration `json:"items"`
-		}, error) { var out struct {
-			Items []service.Calibration `json:"items"`
-		}; rows, err := s.EstimateHistory(c, a, in.key()); out.Items = rows; return out, err }),
+		}, error) {
+			var out struct {
+				Items []service.Calibration `json:"items"`
+			}
+			rows, err := s.EstimateHistory(c, a, in.key())
+			out.Items = rows
+			return out, err
+		}),
 		define("set_issue_actual", "Record cumulative active minutes before review. Include existing time, exclude pauses.", replaces, scopes(service.ScopeIssuesWrite), func(c ctx, s svc, a actor, in struct {
 			write
 			issueIn

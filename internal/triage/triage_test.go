@@ -241,7 +241,7 @@ func TestPlanAndChat(t *testing.T) {
 		t.Fatal(plan, err)
 	}
 	a.User.CanChat = true
-	f.answers = []func(codex.Request) (string, error){say(service.ChatReply{Reply: "ok", Actions: []service.ChatAction{{Kind: "create_issue", Project: "AEGO", Title: "From chat"}}})}
+	f.answers = []func(codex.Request) (string, error){say(service.ChatReply{Reply: "ok", Actions: []service.ChatAction{{Kind: "create_issue", Priority: "normal", Estimate: &domain.Estimate{Min: 5, Likely: 10, Max: 20, Reason: "Check the page"}, Project: "AEGO", Title: "From chat"}}})}
 	sent, err := svc.Say(t.Context(), a, service.ChatInput{Text: "add an issue"})
 	if err != nil {
 		t.Fatal(err)
@@ -331,9 +331,9 @@ func TestPublicDraftSeesOnlyOpenMemory(t *testing.T) {
 }
 
 func TestChatUsesAndKeepsDecisions(t *testing.T) {
-	act := service.ChatAction{Kind: "create_issue", Project: "AEGO", Title: "Keep avatars", Decisions: []string{"m1"}}
+	act := service.ChatAction{Kind: "create_issue", Priority: "normal", Estimate: &domain.Estimate{Min: 5, Likely: 10, Max: 20, Reason: "Check the page"}, Project: "AEGO", Title: "Keep avatars", Decisions: []string{"m1"}}
 	f := &fake{answers: []func(codex.Request) (string, error){seek("Checks what is decided", look{Tool: "recall", Project: "AEGO", Query: "storage"}),
-		say(service.ChatReply{Reply: "ok", Actions: []service.ChatAction{act, {Kind: "create_issue", Project: "AEGO", Title: "Simple"}, {Kind: "create_issue", Project: "AEGO", Title: "Copy", Body: "As we know, the paid version starts in march for everyone."}}, Memory: []service.Lesson{{Op: "add", Project: "AEGO", Kind: "constraint", Title: "Avatars are up to 1 MB", Quote: "not more than 1 MB"}, {Op: "add", Project: "AEGO", Kind: "fact", Title: "Made up", Quote: "never said this"}}})}}
+		say(service.ChatReply{Reply: "ok", Actions: []service.ChatAction{act, {Kind: "create_issue", Priority: "normal", Estimate: &domain.Estimate{Min: 5, Likely: 10, Max: 20, Reason: "Check the page"}, Project: "AEGO", Title: "Simple"}, {Kind: "create_issue", Priority: "normal", Estimate: &domain.Estimate{Min: 5, Likely: 10, Max: 20, Reason: "Check the page"}, Project: "AEGO", Title: "Copy", Body: "As we know, the paid version starts in march for everyone."}}, Memory: []service.Lesson{{Op: "add", Project: "AEGO", Kind: "constraint", Title: "Avatars are up to 1 MB", Quote: "not more than 1 MB"}, {Op: "add", Project: "AEGO", Kind: "fact", Title: "Made up", Quote: "never said this"}}})}}
 	svc, tr, a, _ := setup(t, f, false)
 	if _, err := svc.Remember(t.Context(), a, "AEGO", service.Remember{Title: "The paid version starts in March for everyone"}); err != nil {
 		t.Fatal(err)

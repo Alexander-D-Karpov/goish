@@ -286,6 +286,23 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 		if err := json.Unmarshal(raw, &reply); err != nil {
 			return err
 		}
+		for n := range reply.Actions {
+			a := &reply.Actions[n]
+			if a.Kind != "create_issue" {
+				continue
+			}
+			project, e := b.place(a.Project)
+			if e != nil {
+				return errors.New("use an available project key")
+			}
+			a.Project = project.Key
+			if !domain.In(domain.Priorities, a.Priority) || a.Priority == "none" || a.Estimate == nil || a.Estimate.Validate() != nil || strings.TrimSpace(a.Estimate.Reason) == "" {
+				return errors.New("each new issue needs a priority and a justified three-point estimate, use investigation if delivery is uncertain")
+			}
+			if len(a.Labels) > 3 {
+				return errors.New("choose up to three relevant labels")
+			}
+		}
 		if len(reply.Actions) > 20 {
 			return errors.New("too many actions")
 		}

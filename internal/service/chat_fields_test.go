@@ -1,0 +1,48 @@
+package service_test
+
+import (
+	"go.akarpov.ru/goish/internal/domain"
+	"go.akarpov.ru/goish/internal/service"
+	"go.akarpov.ru/goish/internal/testkit"
+	"testing"
+)
+
+func chatProject(t *testing.T) (*service.Service, *service.Actor) {
+	t.Helper()
+	s := testkit.Service(t)
+	a := testkit.User(t, s, "owner")
+	must(s.GrantAdmin(t.Context(), "github", "id-owner", ""))(t)
+	a.User.IsAdmin = true
+	testkit.Project(t, s, a, "AEGO", false)
+	p := must(s.Policy(t.Context(), a, "AEGO"))(t).Policy
+	p.Mode = "auto"
+	must(s.SetPolicy(t.Context(), a, "AEGO", p))(t)
+	return s, a
+}
+func TestChatFields(t *testing.T) {
+	s, a := chatProject(t)
+	ctx := t.Context()
+	l := must(s.EnsureLabel(ctx, a, "AEGO", "Documentation"))(t)
+	before := len(must(s.Labels(ctx, a, "AEGO"))(t))
+	if must(s.EnsureLabel(ctx, a, "AEGO", "доКументация"))(t).ID != l.ID {
+		t.Fatal("duplicate")
+	}
+	sent := must(s.Say(ctx, a, service.ChatInput{Text: "docs and audio"}))(t)
+	task := must(s.StartChat(ctx, sent.Reply))(t)
+	actions := []service.ChatAction{
+		{Kind: "create_issue", Project: "AEGO", Title: "Docs", Labels: []string{"docs", "Documentation"}, Priority: "high", Estimate: &domain.Estimate{Min: 2, Likely: 7, Max: 20, Reason: "Two examples"}},
+		{Kind: "create_issue", Project: "AEGO", Title: "Audio", NewLabel: "Аудио", Careful: true, Priority: "normal", Estimate: &domain.Estimate{Scope: "investigation", Min: 5, Likely: 15, Max: 30, Reason: "Measure latency"}},
+	}
+	ok(t, s.FinishChat(ctx, task, service.ChatReply{Reply: "two", Actions: actions}, 1, 1))
+	m := must(s.Message(ctx, a, sent.Reply))(t)
+	if m.Actions[1].State != "offered" || len(must(s.Labels(ctx, a, "AEGO"))(t)) != before {
+		t.Fatal("premature change")
+	}
+	m = must(s.ChatDecision(ctx, a, sent.Reply, 1, "apply"))(t)
+	for n, act := range m.Actions {
+		c := must(s.Card(ctx, a, act.Result))(t)
+		if c.Priority != actions[n].Priority || c.Estimate == nil || c.Estimate.Likely != actions[n].Estimate.Likely || len(c.Labels) != 1 || c.Labels[0].Name != []string{"Documentation", "Аудио"}[n] {
+			t.Fatalf("fields %+v", c)
+		}
+	}
+}
