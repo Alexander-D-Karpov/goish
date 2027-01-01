@@ -202,7 +202,6 @@ textarea.input { resize: vertical; line-height: 1.45 }
 .card-top { display: flex; align-items: center; gap: 8px; padding-right: 8px; min-height: 26px }
 .stub { display: inline-flex; align-items: center; min-height: 22px; background: var(--pb); color: var(--pi); font: 600 12px/1 var(--mono); letter-spacing: -.02em; padding: 0 8px; border-radius: 4px; white-space: nowrap }
 .app .stub { color: var(--pi) }
-.quiet .stub { background: var(--soft); color: var(--text) }
 .card .stub { border-radius: 5px 0 6px 0; margin: -1px 0 auto -1px; min-height: 24px }
 .card-top .pr { margin-left: auto }
 .card-title { padding: 6px 10px 8px; line-height: 1.38; overflow-wrap: anywhere; color: var(--ink) }
