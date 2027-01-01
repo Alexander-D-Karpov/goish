@@ -58,8 +58,10 @@ async function patch(id) {
   count(place.column, 0, place.total);
   const work = $(`[data-col="${place.column}"] [data-work]`);
   if (work) work.textContent = place.work;
-  const next = parse(place.html).firstElementChild, list = $(".cards", column(place.column));
-  if (!list) return void old?.remove();
+  const list = column(place.column)?.querySelector(".cards");
+  // Another tab may have added the destination since this board was loaded.
+  if (!list) return refresh("board,tabs").catch(report);
+  const next = parse(place.html).firstElementChild;
   if (old && was === place.column && old.isEqualNode(next) && settled(old, place.order)) return;
   old?.remove();
   const at = place.order.indexOf(id);
