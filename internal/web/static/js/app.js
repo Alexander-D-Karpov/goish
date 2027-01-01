@@ -24,17 +24,42 @@ export async function modal(url) {
   } catch (error) { report(error); }
 }
 
-export async function panel(ref) {
+// Keep the board mounted while the address bar points at the shareable issue URL.
+let pendingPanel = 0;
+const supportsPanel = ["plan", "project-board", "project-issues", "assigned", "issues"].includes(page);
+if (!supportsPanel && history.state?.goishPanel) history.replaceState(null, "", location.href);
+
+export async function panel(ref, restore = false) {
+  const attempt = ++pendingPanel;
+  const origin = history.state?.goishPanel?.origin || location.href;
+  const from = document.activeElement;
   try {
     const dialog = await load(`/i/${ref}`, "panel");
+    if (attempt !== pendingPanel) return;
     $("dialog.panel")?.remove();
-    dialog.dataset.once = "";
-    const from = document.activeElement;
-    dialog.addEventListener("close", () => { dialog.remove(); from?.focus?.(); });
+    const key = dialog.dataset.ref;
+    if (!restore) history.pushState({ goishPanel: { origin, ref: key } }, "", `/i/${key}`);
+    dialog.addEventListener("close", () => {
+      if (!dialog.isConnected) return;
+      dialog.remove();
+      from?.focus?.({ preventScroll: true });
+      if (history.state?.goishPanel?.ref === key) history.back();
+    }, { once: true });
     open(dialog);
     prepare(dialog);
-  } catch (error) { report(error); }
+  } catch (error) {
+    if (attempt !== pendingPanel) return;
+    if (restore) location.reload();
+    else report(error);
+  }
 }
+
+if (supportsPanel) addEventListener("popstate", event => {
+  ++pendingPanel;
+  const next = event.state?.goishPanel;
+  if (next) return void panel(next.ref, true);
+  $("dialog.panel[open]")?.close();
+});
 
 // clicks maps data attributes to actions, one listener serves the whole page.
 const clicks = {
@@ -101,6 +126,11 @@ document.addEventListener("click", event => {
     return void Promise.resolve(clicks[name](node)).catch(report);
   }
   if (node.tagName !== "A" || !plain) return;
+  const row = node.closest("tr[data-ref]");
+  if (supportsPanel && row && matchMedia("(min-width: 720px)").matches && node.pathname === "/i/" + row.dataset.ref) {
+    event.preventDefault();
+    return void panel(row.dataset.ref);
+  }
   if (node.dataset.modal !== undefined) { event.preventDefault(); modal(node.href); }
   if (node.dataset.palette !== undefined) { event.preventDefault(); palette(); }
   if (node.dataset.read) navigator.sendBeacon?.("/do/post/notifications/read", new URLSearchParams({ _csrf: document.body.dataset.csrf, "id:n": node.dataset.read }));

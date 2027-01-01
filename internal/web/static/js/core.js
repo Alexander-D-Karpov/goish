@@ -132,7 +132,9 @@ export async function fetchParts(url, parts) {
 }
 
 // refresh asks for some fragments of the page and patches them by their IDs.
-export async function refresh(parts, url = location.href) {
+export const pageURL = () => history.state?.goishPanel?.origin || location.href;
+
+export async function refresh(parts, url = pageURL()) {
   const fresh = await fetchParts(url, parts);
   for (const node of [...fresh.children]) {
     const old = document.getElementById(idOf(node));
@@ -144,7 +146,7 @@ export async function refresh(parts, url = location.href) {
 // reload repeats the whole page but still touches only changed elements.
 export async function reload() {
   let res;
-  try { res = await fetch(location.href); } catch { throw new Failure(0); }
+  try { res = await fetch(pageURL()); } catch { throw new Failure(0); }
   if (res.redirected || !res.ok) return location.reload();
   const page = new DOMParser().parseFromString(await res.text(), "text/html");
   for (const id of ["main", "part-side"]) {

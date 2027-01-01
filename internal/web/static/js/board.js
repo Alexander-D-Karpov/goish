@@ -1,5 +1,5 @@
 // Drag and drop on Pointer Events, with a menu for people who do not drag.
-import { $, $$, api, choose, icon, make, open, parse, refresh, report, shut, store, sure, t, toast, Failure } from "/js/core.js";
+import { $, $$, api, choose, icon, make, open, parse, refresh, report, shut, store, sure, t, toast, Failure, pageURL } from "/js/core.js";
 import { onEvent } from "/js/live.js";
 import { panel } from "/js/app.js";
 
@@ -9,7 +9,7 @@ const column = id => $(`[data-col="${id}"]`);
 const cards = col => $$(".card:not(.lifted)", col);
 const wide = matchMedia("(min-width: 720px)");
 
-const foldKey = () => `folds:${location.pathname}`;
+const foldKey = () => `folds:${new URL(pageURL()).pathname}`;
 const unfolded = () => new Set((store.get(foldKey()) || "").split(",").filter(Boolean));
 
 function applyFolds() {
