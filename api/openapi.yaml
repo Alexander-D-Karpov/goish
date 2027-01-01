@@ -429,6 +429,10 @@ components:
     ChatAction:
       additionalProperties: false
       properties:
+        add_member:
+          type: boolean
+        assignee:
+          type: string
         body:
           type: string
         careful:
@@ -471,6 +475,13 @@ components:
           type:
             - "null"
             - array
+        new_label:
+          type: string
+        person_id:
+          format: uuid
+          type:
+            - "null"
+            - string
         priority:
           type: string
         project:
@@ -496,6 +507,7 @@ components:
         type:
           type: string
       required:
+        - assignee
         - kind
         - project
         - issue
@@ -507,6 +519,7 @@ components:
         - group
         - due_on
         - labels
+        - new_label
         - checklist
         - relation
         - target

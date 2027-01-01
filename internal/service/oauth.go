@@ -328,5 +328,5 @@ func (s *Service) AgentActor(ctx context.Context, secret, ip string) (*Actor, er
 	if _, err := s.pool.Exec(ctx, `update oauth_grants set last_used_at = now() where id = $1 and (last_used_at is null or last_used_at < now() - interval '1 minute')`, g.ID); err != nil {
 		return nil, translate(err)
 	}
-	return &Actor{User: &u, Source: domain.SourceMCP, Client: g.ClientName, IP: ip, Grant: &Grant{ID: g.ID, Projects: g.Projects, Scopes: g.Scopes}}, nil
+	return &Actor{User: &u, Source: domain.SourceMCP, Client: g.ClientName, IP: ip, Grant: &Grant{sessionDigest: Hash(signature(secret)), ID: g.ID, Projects: g.Projects, Scopes: g.Scopes}}, nil
 }

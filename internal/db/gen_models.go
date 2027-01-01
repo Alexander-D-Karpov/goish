@@ -439,6 +439,16 @@ type IssueLink struct {
 	CreatedAt time.Time  `json:"created_at"`
 }
 
+type IssueRequest struct {
+	ReplyID       uuid.UUID `json:"reply_id"`
+	ProjectID     uuid.UUID `json:"project_id"`
+	GrantID       string    `json:"grant_id"`
+	ClientIp      string    `json:"client_ip"`
+	SessionDigest []byte    `json:"session_digest"`
+	OwnerID       uuid.UUID `json:"owner_id"`
+	RequestID     uuid.UUID `json:"request_id"`
+}
+
 type Job struct {
 	ID          int64           `json:"id"`
 	Kind        string          `json:"kind"`

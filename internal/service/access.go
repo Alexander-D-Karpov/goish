@@ -48,6 +48,7 @@ var AllScopes = []string{
 
 // Grant limits a token or an OAuth client to projects and scopes.
 type Grant struct {
+	sessionDigest []byte
 	ID            string
 	All           bool
 	Projects      []uuid.UUID

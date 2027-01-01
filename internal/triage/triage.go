@@ -280,6 +280,9 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 	data["people"] = w.People
 	data["my_login"] = w.User.Login
 	system := instructions(b, "base", "tools", "memory", "tasks", "chat", "learn")
+	if w.Requested {
+		system += "\nThis is a local agent forwarding the user request verbatim. Research the selected project, check related decisions, code when relevant, and duplicates. Only one create_issue is allowed. Return zero actions with a clarification for ambiguity, duplicates or missing information. Never update other records or memory. Put explicit context, requirements, acceptance checks and handoff in the issue. Do not claim success before the server applies it."
+	}
 	if w.Planning {
 		system = instructions(b, "base", "tools", "memory", "tasks", "idea")
 	}
@@ -287,6 +290,9 @@ func (t *Triager) Chat(ctx context.Context, w service.ChatTask, run *service.Run
 		reply = service.ChatReply{}
 		if err := json.Unmarshal(raw, &reply); err != nil {
 			return err
+		}
+		if w.Requested && (len(reply.Actions) > 1 || (len(reply.Actions) == 1 && reply.Actions[0].Kind != "create_issue")) {
+			return errors.New("return one create_issue or no actions and a clarification")
 		}
 		for n := range reply.Actions {
 			a := &reply.Actions[n]

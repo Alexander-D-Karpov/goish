@@ -304,7 +304,19 @@ func changing() []tool {
 		}) (service.LabelView, error) {
 			return s.EnsureLabel(c, a, in.projectIn.key(), in.Name)
 		}),
-		define("create_issue", "Create a work issue, an epic, a story or a subtask.", writes, scopes(service.ScopeIssuesWrite), func(c ctx, s svc, a actor, in struct {
+		define("request_issue", "Send the original user request to the Goish Codex chat for one project. Reuse request_id on retry and poll get_issue_request.", writes, service.IssueRequestScopes(), func(c ctx, s svc, a actor, in struct {
+			write
+			projectIn
+			Text string `json:"text"`
+		}) (service.ChatSent, error) {
+			return s.RequestIssue(c, a, in.projectIn.key(), in.Text)
+		}),
+		define("get_issue_request", "Poll the original request_id until created, clarification, confirmation or failed. Verify the resulting issue with get_issue.", reads, service.IssueRequestScopes(), func(c ctx, s svc, a actor, in struct {
+			RequestID uuid.UUID `json:"request_id"`
+		}) (service.RequestResult, error) {
+			return s.IssueRequest(c, a, in.RequestID)
+		}),
+		define("create_issue", "Low-level direct creation for explicit manual imports only. For user tasks use request_issue.", writes, scopes(service.ScopeIssuesWrite), func(c ctx, s svc, a actor, in struct {
 			write
 			projectIn
 			service.CreateIssue

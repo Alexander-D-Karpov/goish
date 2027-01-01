@@ -229,15 +229,16 @@ func (s *Service) Message(ctx context.Context, a *Actor, id uuid.UUID) (ChatMess
 }
 
 type ChatTask struct {
-	People   []ChatPerson
-	Planning bool
-	Message  db.ChatMessage
-	User     db.User
-	History  []ChatMessage
-	Actor    *Actor
-	Places   []AgentPlace
-	Last     string
-	Settings CodexSettings
+	Requested bool
+	People    []ChatPerson
+	Planning  bool
+	Message   db.ChatMessage
+	User      db.User
+	History   []ChatMessage
+	Actor     *Actor
+	Places    []AgentPlace
+	Last      string
+	Settings  CodexSettings
 }
 
 const chatClient = "Codex chat"
@@ -272,6 +273,11 @@ func (s *Service) StartChat(ctx context.Context, id uuid.UUID) (ChatTask, error)
 			t.Last = r.Text
 		}
 	}
+	if req, err := requestByReply(ctx, s.pool, id); err == nil {
+		return s.startRequested(ctx, t, req)
+	} else if !missing(err) {
+		return t, err
+	}
 	found, _ := s.pool.Query(ctx, `select p.id from projects p join analysis_policies a on a.project_id = p.id and a.mode <> 'off' left join members m on m.project_id = p.id and m.user_id = $1
 		where p.archived_at is null and (p.owner_id = $1 or m.role in ('member', 'maintainer')) order by p.key limit 50`, t.User.ID)
 	ids, err := pgx.CollectRows(found, pgx.RowTo[uuid.UUID])
@@ -292,6 +298,9 @@ func chatActor(u db.User) *Actor {
 
 // FinishChat stores the answer and creates flat issues at once when the administrator allowed it.
 func (s *Service) FinishChat(ctx context.Context, t ChatTask, reply ChatReply, in, out int32) error {
+	if t.Requested {
+		return s.finishRequested(ctx, t, reply, in, out)
+	}
 	if t.Planning {
 		reply.Memory = nil
 	}
@@ -492,6 +501,11 @@ func (s *Service) ChatDecision(ctx context.Context, a *Actor, id uuid.UUID, inde
 	want := map[string]string{"apply": "offered", "skip": "offered", "undo": "done"}[decision]
 	if want == "" {
 		return m, domain.Invalid("decision", "Unknown action")
+	}
+	if req, e := requestByReply(ctx, s.pool, id); e == nil && decision == "apply" {
+		return s.approveRequested(ctx, a, req, index)
+	} else if e != nil && !missing(e) {
+		return m, e
 	}
 	claimed := false
 	err = s.tx(ctx, a, func(tx *Tx) error {

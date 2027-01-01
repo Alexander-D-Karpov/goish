@@ -474,6 +474,16 @@ func (s *Service) TokenActor(ctx context.Context, secret, kind, ip string) (*Act
 	if t.Kind != kind {
 		return nil, domain.ErrUnauthorized
 	}
+	a, err := tokenIdentity(t, row.User, ip)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.q.TouchToken(ctx, t.ID); err != nil {
+		return nil, translate(err)
+	}
+	return a, nil
+}
+func tokenIdentity(t db.ApiToken, u db.User, ip string) (*Actor, error) {
 	g := &Grant{ID: t.ID.String(), All: t.AllProjects, Projects: t.Projects, Scopes: t.Scopes, ProjectScopes: decode[map[uuid.UUID][]string](t.ProjectScopes)}
 	for _, n := range t.Networks {
 		if p, err := netip.ParsePrefix(n); err == nil {
@@ -486,10 +496,7 @@ func (s *Service) TokenActor(ctx context.Context, secret, kind, ip string) (*Act
 			return nil, domain.ErrForbidden.WithMessage("This token does not work from your address")
 		}
 	}
-	if err := s.q.TouchToken(ctx, t.ID); err != nil {
-		return nil, translate(err)
-	}
-	return &Actor{User: &row.User, Source: kind, Client: t.Name, Grant: g, IP: ip}, nil
+	return &Actor{User: &u, Source: t.Kind, Client: t.Name, Grant: g, IP: ip}, nil
 }
 
 func (s *Service) Grants(ctx context.Context, a *Actor) ([]db.ListGrantsRow, error) {

@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"github.com/google/uuid"
 	"go.akarpov.ru/goish/internal/domain"
 	"go.akarpov.ru/goish/internal/service"
 	"go.akarpov.ru/goish/internal/testkit"
@@ -80,6 +81,72 @@ func TestChatPeople(t *testing.T) {
 			}
 		} else if m.Actions[0].State != "failed" {
 			t.Fatal("lost membership was ignored")
+		}
+	}
+}
+
+func TestIssueRequest(t *testing.T) {
+	s, owner := chatProject(t)
+	ctx := t.Context()
+	testkit.Project(t, s, owner, "TERN", false)
+	var previous uuid.UUID
+	for n, client := range []string{"codex", "opencode", "claude", "revoked", "wrong project", "clarify"} {
+		tok := must(s.CreateToken(ctx, owner, service.TokenInput{Name: client, Kind: "mcp", Scopes: service.IssueRequestScopes(), Projects: []string{"AEGO"}, Networks: []string{"127.0.0.1/32"}, Days: 2}))(t)
+		a := must(s.AgentActor(ctx, tok.Secret, "127.0.0.1"))(t)
+		if _, err := s.IssueRequest(ctx, a, previous); err == nil {
+			t.Fatal("another grant could poll")
+		}
+		a.Key = uuid.New()
+		if _, err := s.RequestIssue(ctx, a, "TERN", "private"); err == nil {
+			t.Fatal("escaped project")
+		}
+		a.Key = uuid.New()
+		previous = a.Key
+		sent := must(s.RequestIssue(ctx, a, "AEGO", client))(t)
+		if sent != must(s.RequestIssue(ctx, a, "AEGO", client))(t) {
+			t.Fatal("retry queued a second message")
+		}
+		if must(s.IssueRequest(ctx, a, a.Key))(t).State != "waiting" {
+			t.Fatal("not waiting")
+		}
+		task := must(s.StartChat(ctx, sent.Reply))(t)
+		if !task.Requested || task.Last != client || len(task.Places) != 1 || task.Places[0].Key != "AEGO" {
+			t.Fatal("context")
+		}
+		act := service.ChatAction{Kind: "create_issue", Project: "AEGO", Title: client, Priority: "normal", Estimate: &domain.Estimate{Min: 10, Likely: 15, Max: 25, Reason: "test"}, Careful: n == 1}
+		if n == 3 {
+			ok(t, s.RevokeToken(ctx, owner, tok.ID))
+		}
+		if n == 4 {
+			act.Project = "TERN"
+		}
+		reply := service.ChatReply{Reply: "ready", Actions: []service.ChatAction{act}}
+		if n == 5 {
+			reply.Actions = nil
+		}
+		ok(t, s.FinishChat(ctx, task, reply, 2, 3))
+		ok(t, s.FinishChat(ctx, task, reply, 2, 3))
+		get := func() service.RequestResult { return must(s.IssueRequest(ctx, a, a.Key))(t) }
+		if n == 1 {
+			if get().State != "confirmation" {
+				t.Fatal(get())
+			}
+			must(s.ChatDecision(ctx, owner, sent.Reply, 0, "apply"))(t)
+			must(s.ChatDecision(ctx, owner, sent.Reply, 0, "apply"))(t)
+		}
+		switch n {
+		case 3, 4:
+			if get().State != "failed" {
+				t.Fatal(get())
+			}
+		case 5:
+			if get().State != "clarification" {
+				t.Fatal(get())
+			}
+		default:
+			if got := get(); got.State != "created" || got.Issue != []string{"AEGO-1", "AEGO-2", "AEGO-3"}[n] || must(s.Card(ctx, a, got.Issue))(t).Title != client {
+				t.Fatal(got)
+			}
 		}
 	}
 }

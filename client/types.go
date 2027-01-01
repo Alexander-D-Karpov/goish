@@ -138,6 +138,8 @@ type Change struct {
 }
 
 type ChatAction struct {
+	AddMember *bool      `json:"add_member,omitempty"`
+	Assignee  string     `json:"assignee"`
 	Body      string     `json:"body"`
 	Careful   *bool      `json:"careful,omitempty"`
 	Checklist []string   `json:"checklist"`
@@ -150,6 +152,8 @@ type ChatAction struct {
 	Issue     string     `json:"issue"`
 	Kind      string     `json:"kind"`
 	Labels    []string   `json:"labels"`
+	NewLabel  string     `json:"new_label"`
+	PersonID  *string    `json:"person_id,omitempty"`
 	Priority  string     `json:"priority"`
 	Project   string     `json:"project"`
 	Relation  string     `json:"relation"`

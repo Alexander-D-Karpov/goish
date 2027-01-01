@@ -162,6 +162,12 @@ Tracker: %[1]s/mcp (server name "goish"). When it is not connected yet, the pers
 - search_issues {"text": "...", "query": "project=%[3]s&state=all"}: similar work, closed too
 - get_issue_tree {"issue": "%[2]s"}: the epic or story around it
 
-Before you start, move the issue with move_issue into "in_progress". When it is done, describe how you checked it in "verification". Write a new decision of the project down with remember_decision, and tell the person when the task contradicts an old one.
+## Local agent workflow
+
+1. Send new requests verbatim with request_issue. Poll get_issue_request with the same request_id, then verify get_issue and get_task_context. Never fall back to direct creation. Clarify missing information and wait for explicit approval when needed.
+2. Move %[2]s to in_progress before starting. Re-read each transition. Use one commit when practical, titled "%[2]s: Short imperative description", without co-author trailers.
+3. Move to review immediately when implementation is ready. You perform this review yourself. Verify every checklist item and acceptance criterion. Check off only verified items. Return to in_progress for fixes.
+4. Deploy when authorized. Check the live version and commit links. Comment on each result, remaining limitations and reproduction steps. Record active minutes with set_issue_actual, excluding waits. Verify saved fields and immediately move to testing for the user.
+5. Only move to done on an explicit request from the user to close that issue.
 `, s.opt.BaseURL, key, project)
 }
