@@ -138,6 +138,7 @@ type Meta struct {
 
 // page is one request on its way to HTML.
 type page struct {
+	started time.Time
 	*http.Request
 	w     http.ResponseWriter
 	web   *Web
@@ -162,8 +163,9 @@ func nonce() string {
 // handle prepares the common part of a page; "signed" sends guests to the sign-in page first.
 func (s *Web) handle(signed bool, h handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		started := time.Now()
 		r, err := s.auth.Browser(r)
-		p := &page{Request: r, w: w, web: s, actor: service.Guest()}
+		p := &page{started: started, Request: r, w: w, web: s, actor: service.Guest()}
 		if a := authn.Actor(r.Context()); a != nil {
 			p.actor = a
 		}
@@ -260,6 +262,7 @@ func (p *page) render(name, title string, data any) error {
 }
 
 func (p *page) write(status int, name string) error {
+	render := time.Now()
 	var b bytes.Buffer
 	t := p.web.pages[p.view.Lang]
 	if parts := p.partial(); parts != nil && status == http.StatusOK {
@@ -300,6 +303,10 @@ func (p *page) write(status int, name string) error {
 	h.Set("Cache-Control", "private, no-store")
 	h.Set("Vary", "Cookie, X-Part, Accept-Language")
 	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'nonce-"+p.view.Nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'"+p.formTargets()+"; base-uri 'none'; frame-ancestors 'none'")
+	if !p.started.IsZero() {
+		end := time.Now()
+		h.Set("Server-Timing", fmt.Sprintf("app;dur=%.2f, render;dur=%.2f", end.Sub(p.started).Seconds()*1000, end.Sub(render).Seconds()*1000))
+	}
 	p.w.WriteHeader(status)
 	_, _ = p.w.Write(b.Bytes())
 	return nil

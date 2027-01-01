@@ -214,3 +214,33 @@ if (user || $("#part-board, [data-issue], #part-list")) connect();
 if (location.hash.startsWith("#c-")) document.getElementById(location.hash.slice(1))?.classList.add("flash");
 if (current() && !user) $$("form[data-do]").forEach(f => f.remove());
 if (user && "serviceWorker" in navigator && document.body.dataset.push) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+// Navigation timing is local. Proxy, transit and scheduling time cannot be separated exactly.
+function showTiming() {
+  const details = $(".timing");
+  const nav = performance.getEntriesByType("navigation")[0];
+  if (!details || !nav) return;
+  const metric = name => nav.serverTiming?.find(m => m.name === name)?.duration;
+  const server = metric("app"), ttfb = nav.responseStart - nav.requestStart;
+  const values = { server, render: metric("render"), ttfb, network: ttfb - server,
+    paint: performance.getEntriesByName("first-contentful-paint")[0]?.startTime, total: nav.loadEventEnd };
+  for (const el of $$("[data-ms]", details)) {
+    const ms = values[el.dataset.ms];
+    if (Number.isFinite(ms)) el.textContent = t("%d ms", Math.max(0, Math.round(ms)));
+  }
+  details.hidden = false;
+  document.addEventListener("click", e => { if (!details.contains(e.target)) details.open = false; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") details.open = false; });
+  if (!values.paint && window.PerformanceObserver?.supportedEntryTypes?.includes("paint")) {
+    const observer = new PerformanceObserver(list => {
+      const paint = list.getEntries().find(e => e.name === "first-contentful-paint");
+      if (!paint) return;
+      $("[data-ms=paint]", details).textContent = t("%d ms", Math.round(paint.startTime));
+      observer.disconnect();
+    });
+    observer.observe({ type: "paint", buffered: true });
+  }
+}
+const timed = () => setTimeout(showTiming, 0);
+if (document.readyState === "complete") timed();
+else addEventListener("load", timed, { once: true });

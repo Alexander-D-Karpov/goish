@@ -18,9 +18,16 @@
 <link rel="apple-touch-icon" href="{{asset "img/icon-192.png"}}">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="{{asset "fonts/golos-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
+{{if eq lang "ru"}}<link rel="preload" href="{{asset "fonts/golos-cyrillic.woff2"}}" as="font" type="font/woff2" crossorigin>{{end}}
 <link rel="stylesheet" href="{{asset "css/app.css"}}">
 {{if not .User}}<script nonce="{{.Nonce}}">try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t } catch {}</script>{{end}}
 <script type="importmap" nonce="{{.Nonce}}">{{imports}}</script>
+<link rel="modulepreload" href="{{asset "js/core.js"}}">
+<link rel="modulepreload" href="{{asset "js/forms.js"}}">
+<link rel="modulepreload" href="{{asset "js/live.js"}}">
+<link rel="modulepreload" href="{{asset "js/assignee.js"}}">
+{{if eq lang "ru"}}<link rel="modulepreload" href="{{asset "js/ru.js"}}">{{end}}
+{{if or (eq .Name "plan") (eq .Name "project-board")}}<link rel="modulepreload" href="{{asset "js/board.js"}}">{{end}}
 <script type="module" src="{{asset "js/app.js"}}"></script>{{end}}
 
 {{define "body"}}<body class="app" data-page="{{.Name}}" data-csrf="{{.CSRF}}" data-user="{{with .User}}{{.ID}}{{end}}" data-keys="{{with .User}}{{if .Shortcuts}}1{{end}}{{end}}" data-push="{{.PushKey}}"{{with .Project}} data-project="{{.ID}}" data-key="{{.Key}}"{{end}}>
@@ -86,3 +93,10 @@
 {{define "me"}}{{with .User}}<a class="who me menu only-m" href="/menu" aria-label="{{t "Projects and settings"}}"><img src="/avatar/{{.ID}}" alt="" width="30" height="30"></a>{{end}}{{end}}
 
 {{define "new"}}<a class="btn primary wide" href="/new{{with .Project}}?project={{.Key}}{{end}}" data-modal>{{template "i" "plus"}}{{t "New issue"}}</a>{{end}}
+
+{{define "timing"}}<details class="timing num" hidden>
+<summary title="{{t "Page load"}}" aria-label="{{t "Page load"}}"><span data-ms="total"></span></summary>
+<div class="box stack"><strong>{{t "Page load"}}</strong>
+{{range opts "server" "Server" "render" "Including HTML rendering" "ttfb" "Waiting for first byte" "network" "Transport and proxies (estimate)" "paint" "First content on screen" "total" "Page loaded"}}
+<div class="row"><span class="grow">{{t .N}}</span><b data-ms="{{.V}}">—</b></div>{{end}}
+<small class="muted">{{t "First byte includes server time. Paint and load are measured from navigation start."}}</small></div></details>{{end}}
