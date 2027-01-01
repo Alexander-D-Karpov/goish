@@ -302,7 +302,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, a *service.Actor) er
 		if err != nil {
 			return nil
 		}
-		defer conn.CloseNow()
+		defer func() { _ = conn.CloseNow() }()
 		conn.SetReadLimit(1024)
 		ctx = conn.CloseRead(ctx)
 	} else {

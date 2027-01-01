@@ -37,7 +37,7 @@ func TestSocketAccess(t *testing.T) {
 		r.Host = "issues.test"
 		req, err := auth.API(r)
 		if err != nil || h.Serve(w, req, authn.Actor(req.Context())) != nil {
-			w.WriteHeader(403)
+			w.WriteHeader(http.StatusForbidden)
 		}
 	}))
 	defer func() { cancel(); srv.Close() }()
