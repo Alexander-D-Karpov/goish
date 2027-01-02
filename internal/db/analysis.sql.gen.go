@@ -1001,11 +1001,16 @@ func (q *Queries) ListMessages(ctx context.Context, threadID uuid.UUID) ([]ChatM
 }
 
 const listThreads = `-- name: ListThreads :many
-select id, user_id, title, created_at, updated_at, idea_id, idea_version from chat_threads where user_id = $1 order by updated_at desc limit 50
+select t.id, t.user_id, t.title, t.created_at, t.updated_at, t.idea_id, t.idea_version from chat_threads t
+where t.user_id = $1 and exists (
+  select 1 from chat_messages m join issue_requests r on r.reply_id = m.id
+  where m.thread_id = t.id
+) = $2::boolean
+order by t.updated_at desc, t.id desc limit 50
 `
 
-func (q *Queries) ListThreads(ctx context.Context, userID uuid.UUID) ([]ChatThread, error) {
-	rows, err := q.db.Query(ctx, listThreads, userID)
+func (q *Queries) ListThreads(ctx context.Context, userID uuid.UUID, agent bool) ([]ChatThread, error) {
+	rows, err := q.db.Query(ctx, listThreads, userID, agent)
 	if err != nil {
 		return nil, err
 	}

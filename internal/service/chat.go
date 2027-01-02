@@ -84,11 +84,11 @@ func (s *Service) mayChat(a *Actor) error {
 	return nil
 }
 
-func (s *Service) Threads(ctx context.Context, a *Actor) ([]db.ChatThread, error) {
+func (s *Service) Threads(ctx context.Context, a *Actor, agent bool) ([]db.ChatThread, error) {
 	if err := s.mayChat(a); err != nil {
 		return nil, err
 	}
-	t, err := s.q.ListThreads(ctx, a.User.ID)
+	t, err := s.q.ListThreads(ctx, a.User.ID, agent)
 	return t, translate(err)
 }
 

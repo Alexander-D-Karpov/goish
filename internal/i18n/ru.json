@@ -213,6 +213,7 @@
   "Changes need the current version in If-Match or in the version field. A conflict answers 412 and changes nothing.": "Для правок нужна текущая версия в If-Match или в поле version. При конфликте ответ 412 и ничего не меняется.",
   "Chat": "Чат",
   "Chat creates issues at once": "Чат сразу создаёт задачи",
+  "Agent chats": "Чаты агентов",
   "Chats": "Чаты",
   "Check it": "Проверьте",
   "Check the address or go back to search.": "Проверьте адрес или вернитесь к поиску.",

@@ -273,17 +273,18 @@ func (p *page) leave(in service.Authorize, v url.Values) error {
 }
 
 type chatData struct {
-	Planned  bool
-	Planning bool
-	Latest   uuid.UUID
-	Public   bool
-	Threads  []db.ChatThread
-	Thread   *db.ChatThread
-	Messages []service.ChatMessage
-	Settings service.CodexSettings
-	Runs     map[uuid.UUID]service.RunView
-	HTML     func(string) template.HTML
-	Text     string
+	Planned      bool
+	Planning     bool
+	Latest       uuid.UUID
+	Public       bool
+	Threads      []db.ChatThread
+	AgentThreads []db.ChatThread
+	Thread       *db.ChatThread
+	Messages     []service.ChatMessage
+	Settings     service.CodexSettings
+	Runs         map[uuid.UUID]service.RunView
+	HTML         func(string) template.HTML
+	Text         string
 }
 
 func (p *page) chat() error {
@@ -293,8 +294,13 @@ func (p *page) chat() error {
 	if d.Settings, err = s.CodexSettings(p.ctx()); err != nil {
 		return err
 	}
-	if d.Threads, err = s.Threads(p.ctx(), p.actor); err != nil {
-		return err
+	if p.partial() == nil || p.wants("history") {
+		if d.Threads, err = s.Threads(p.ctx(), p.actor, false); err != nil {
+			return err
+		}
+		if d.AgentThreads, err = s.Threads(p.ctx(), p.actor, true); err != nil {
+			return err
+		}
 	}
 	if id := p.PathValue("thread"); id != "" {
 		t, err := uuid.Parse(id)

@@ -456,7 +456,10 @@ body[data-page="chat"] { min-height: 0; height: 100dvh; overflow: hidden }
 .chat-menu[hidden], .chat-menu [hidden] { display: none }
 .chat-menu > .menu-list { overscroll-behavior: contain; max-width: min(320px, calc(100vw - 80px)) }
 .chat-menu [data-drop-thread] { color: var(--danger) }
-.chat-recent > .muted { display: block; padding: 8px 12px 2px; font-size: 12px }
+.agent-chats { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px }
+.agent-chats > summary { padding: 10px 8px; color: var(--muted); font-size: 13px; cursor: pointer; list-style: revert }
+.agent-chats > summary:hover, .agent-chats[open] > summary { color: var(--ink) }
+.chat-recent .nav { min-width: 0 }
 .chat-recent a[aria-current] { background: var(--soft) }
 .chat { display: grid; grid-template-columns: 224px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0 }
 .chat .history { overscroll-behavior: contain; border-right: 1px solid var(--line); padding: 10px; min-width: 0; overflow-y: auto }

@@ -127,7 +127,12 @@ insert into chat_threads (user_id, title) values ($1, $2) returning *;
 select * from chat_threads where id = $1 and user_id = $2;
 
 -- name: ListThreads :many
-select * from chat_threads where user_id = $1 order by updated_at desc limit 50;
+select t.* from chat_threads t
+where t.user_id = $1 and exists (
+  select 1 from chat_messages m join issue_requests r on r.reply_id = m.id
+  where m.thread_id = t.id
+) = sqlc.arg(agent)::boolean
+order by t.updated_at desc, t.id desc limit 50;
 
 -- name: DeleteThread :execrows
 delete from chat_threads where id = $1 and user_id = $2;
