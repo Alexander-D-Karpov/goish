@@ -316,6 +316,12 @@ func changing() []tool {
 		}) (service.RequestResult, error) {
 			return s.IssueRequest(c, a, in.RequestID)
 		}),
+		define("confirm_issue_request", "Create only your verified proposal. Check can_confirm, project, fields, privacy and duplicates first. Use a fresh request_id and the original_request_id.", writes, service.IssueRequestScopes(), func(c ctx, s svc, a actor, in struct {
+			write
+			service.ConfirmIssueRequest
+		}) (service.RequestResult, error) {
+			return s.ConfirmIssueRequest(c, a, in.ConfirmIssueRequest)
+		}),
 		define("create_issue", "Low-level direct creation for explicit manual imports only. For user tasks use request_issue.", writes, scopes(service.ScopeIssuesWrite), func(c ctx, s svc, a actor, in struct {
 			write
 			projectIn

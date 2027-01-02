@@ -135,7 +135,14 @@ func TestIssueRequest(t *testing.T) {
 			must(s.ChatDecision(ctx, owner, sent.Reply, 0, "apply"))(t)
 		}
 		switch n {
-		case 3, 4:
+		case 3:
+			if _, err := s.IssueRequest(ctx, a, a.Key); err == nil {
+				t.Fatal("revoked grant could still poll")
+			}
+			if m := must(s.Message(ctx, owner, sent.Reply))(t); m.State != "failed" {
+				t.Fatal(m.State)
+			}
+		case 4:
 			if get().State != "failed" {
 				t.Fatal(get())
 			}

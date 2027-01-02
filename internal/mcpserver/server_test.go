@@ -17,6 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.akarpov.ru/goish/internal/authn"
+	"go.akarpov.ru/goish/internal/domain"
 	"go.akarpov.ru/goish/internal/service"
 	"go.akarpov.ru/goish/internal/testkit"
 )
@@ -267,5 +268,63 @@ func TestCreateProjectDirectly(t *testing.T) {
 		if !ok || got["key"] != "C" || got["visibility"] != "private" {
 			t.Fatal(got)
 		}
+	}
+}
+
+func TestVerifyRequestViaMCP(t *testing.T) {
+	svc, base := serve(t)
+	ctx := t.Context()
+	user := testkit.User(t, svc, "owner")
+	if _, err := svc.GrantAdmin(ctx, "github", "id-owner", ""); err != nil {
+		t.Fatal(err)
+	}
+	user.User.IsAdmin = true
+	testkit.Project(t, svc, user, "AEGO", false)
+	policy, err := svc.Policy(ctx, user, "AEGO")
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy.Policy.Mode = "auto"
+	if _, err = svc.SetPolicy(ctx, user, "AEGO", policy.Policy); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"codex", "opencode", "claude"} {
+		t.Run(name, func(t *testing.T) {
+			tk, err := svc.CreateToken(ctx, user, service.TokenInput{Name: name, Kind: "mcp", Scopes: service.IssueRequestScopes(), Projects: []string{"AEGO"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := connect(t, base, tk.Secret)
+			id := uuid.NewString()
+			sent, ok := call(t, c, "request_issue", map[string]any{"project": "AEGO", "request_id": id, "text": "Test " + name})
+			if !ok {
+				t.Fatal(sent)
+			}
+			job, err := svc.StartChat(ctx, uuid.MustParse(sent["reply_id"].(string)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			job.Settings.ChatDirect = false
+			act := service.ChatAction{Kind: "create_issue", Project: "AEGO", Title: name, Type: "task", Body: "## DoD\nA reproducible result", Assignee: "owner", Priority: "normal", Labels: []string{"Documentation"}, Checklist: []string{"Check result"}, Estimate: &domain.Estimate{Min: 10, Likely: 20, Max: 40, Reason: "Test effort"}}
+			if err = svc.FinishChat(ctx, job, service.ChatReply{Reply: "Ready", Actions: []service.ChatAction{act}}, 1, 1); err != nil {
+				t.Fatal(err)
+			}
+			draft, ok := call(t, c, "get_issue_request", map[string]any{"request_id": id})
+			if !ok || draft["can_confirm"] != true || draft["proposal"].(map[string]any)["title"] != name {
+				t.Fatal(draft)
+			}
+			input := map[string]any{"request_id": uuid.NewString(), "original_request_id": id, "revision": draft["revision"], "verified": true}
+			result, ok := call(t, c, "confirm_issue_request", input)
+			if !ok || result["state"] != "created" {
+				t.Fatal(result)
+			}
+			if again, ok := call(t, c, "confirm_issue_request", input); !ok || again["issue"] != result["issue"] {
+				t.Fatal(again)
+			}
+			saved, ok := call(t, c, "get_issue", map[string]any{"issue": result["issue"]})
+			if !ok || saved["title"] != name || saved["assignee"] != "owner" || saved["estimate"].(map[string]any)["likely_minutes"] != float64(20) {
+				t.Fatal(saved)
+			}
+		})
 	}
 }

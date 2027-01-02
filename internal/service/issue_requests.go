@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 
 	"github.com/google/uuid"
@@ -11,11 +13,15 @@ import (
 )
 
 type RequestResult struct {
-	State string `json:"state"`
-	URL   string `json:"chat_url"`
-	Issue string `json:"issue,omitempty"`
-	Reply string `json:"reply,omitempty"`
-	Error string `json:"error,omitempty"`
+	Proposal   *ChatAction `json:"proposal,omitempty"`
+	Revision   string      `json:"revision,omitempty"`
+	Reason     string      `json:"confirmation_reason,omitempty"`
+	CanConfirm bool        `json:"can_confirm"`
+	State      string      `json:"state"`
+	URL        string      `json:"chat_url"`
+	Issue      string      `json:"issue,omitempty"`
+	Reply      string      `json:"reply,omitempty"`
+	Error      string      `json:"error,omitempty"`
 }
 
 func IssueRequestScopes() []string {
@@ -232,48 +238,154 @@ func (s *Service) approveRequested(ctx context.Context, a *Actor, r db.IssueRequ
 		if err != nil {
 			return err
 		}
-		if err = tx.applyRequested(ctx, x, &msg.Actions[0]); err != nil {
-			return err
-		}
-		if err = tx.SetActions(ctx, row.ID, raw(msg.Actions)); err != nil {
-			return err
-		}
-		return tx.chatEvent(ctx, r.OwnerID, row)
+		return tx.commitRequested(ctx, x, row, &msg)
 	})
 	return msg, err
 }
+
+// Both the web UI and MCP hold the same message lock until creation and the
+// resulting issue key are committed together.
+func (tx *Tx) commitRequested(ctx context.Context, x Access, row db.ChatMessage, msg *ChatMessage) error {
+	if err := tx.applyRequested(ctx, x, &msg.Actions[0]); err != nil {
+		return err
+	}
+	if err := tx.SetActions(ctx, row.ID, raw(msg.Actions)); err != nil {
+		return err
+	}
+	return tx.chatEvent(ctx, tx.actor.User.ID, row)
+}
+
+// loadRequest checks the live caller as well as the original grant. A different
+// connection belonging to the same user cannot read or approve this proposal.
+func (tx *Tx) loadRequest(ctx context.Context, a *Actor, id uuid.UUID, lock bool) (db.ChatMessage, Access, error) {
+	var row db.ChatMessage
+	var x Access
+	if a.Grant == nil || a.User == nil || a.Source != domain.SourceMCP {
+		return row, x, domain.ErrForbidden
+	}
+	r, err := one[db.IssueRequest](ctx, tx, "select * from issue_requests where grant_id=$1 and owner_id=$2 and request_id=$3", a.Grant.ID, a.User.ID, id)
+	if err != nil {
+		return row, x, err
+	}
+	m, err := tx.GetMessage(ctx, r.ReplyID)
+	if err != nil || m.UserID != a.User.ID || m.IdeaVersion != 0 {
+		return row, x, domain.ErrNotFound
+	}
+	row = m.ChatMessage
+	if lock {
+		if _, err = tx.LockThread(ctx, row.ThreadID, a.User.ID); err != nil {
+			return row, x, err
+		}
+		if row, err = tx.LockMessage(ctx, r.ReplyID); err != nil {
+			return row, x, err
+		}
+	}
+	if _, err = tx.allowRequest(ctx, r.ProjectID); err != nil {
+		return row, x, err
+	}
+	x, err = tx.requestActor(ctx, r)
+	if err == nil && r.ClientIp != a.IP {
+		r.ClientIp = a.IP
+		x, err = tx.requestActor(ctx, r)
+	}
+	return row, x, err
+}
+
+func (s *Service) requestResult(row db.ChatMessage, x Access) RequestResult {
+	result := RequestResult{State: row.State, URL: s.BaseURL() + "/codex/" + row.ThreadID.String(), Reply: row.Text, Error: row.Error}
+	if row.State != "done" {
+		return result
+	}
+	actions := chatMessage(row).Actions
+	if len(actions) != 1 {
+		result.State = "clarification"
+		return result
+	}
+	act := actions[0]
+	switch act.State {
+	case "offered":
+		result.State = "confirmation"
+		result.Proposal = &act
+		switch {
+		case act.Kind != "create_issue" || act.Project != x.Project.Key || act.AddMember || len(act.Tree) != 0 || act.Group != "" && act.Group != "backlog" && act.Group != "todo":
+			result.Reason = "This action needs a human decision."
+		case act.Careful:
+			result.Reason = "Review possible disclosure of private context in Goish."
+		case act.NewLabel != "" && !x.Can(Configure):
+			result.Reason = "The connection cannot create a label."
+		default:
+			// Bind approval to the exact saved action, reply and project visibility.
+			sum := sha256.Sum256(raw([]any{row.ID, row.Text, act, x.Project.ID, x.Project.Visibility}))
+			result.Revision = hex.EncodeToString(sum[:])
+			result.Reason = "Verify the proposed issue before creation."
+			result.CanConfirm = true
+		}
+	case "done":
+		result.State, result.Issue = "created", act.Result
+	default:
+		result.State, result.Error = act.State, act.Error
+	}
+	return result
+}
+
 func (s *Service) IssueRequest(ctx context.Context, a *Actor, id uuid.UUID) (RequestResult, error) {
-	var result RequestResult
-	if a.Grant == nil || a.User == nil {
-		return result, domain.ErrForbidden
+	var out RequestResult
+	err := s.tx(ctx, a, func(tx *Tx) error {
+		row, x, err := tx.loadRequest(ctx, a, id, false)
+		if err == nil {
+			out = s.requestResult(row, x)
+		}
+		return err
+	})
+	return out, err
+}
+
+type ConfirmIssueRequest struct {
+	Original uuid.UUID `json:"original_request_id" jsonschema:"request_id of the original request_issue command"`
+	Revision string    `json:"revision" jsonschema:"exact revision returned with the verified proposal"`
+	Verified bool      `json:"verified" jsonschema:"true only after checking all fields and duplicates against the original request"`
+}
+
+func (s *Service) ConfirmIssueRequest(ctx context.Context, a *Actor, in ConfirmIssueRequest) (RequestResult, error) {
+	var out RequestResult
+	if !in.Verified || in.Original == uuid.Nil || in.Revision == "" || a.Key == uuid.Nil || a.Key == in.Original {
+		return out, domain.Invalid("verified", "Read and verify the proposal before confirming with a new request ID")
 	}
 	err := s.tx(ctx, a, func(tx *Tx) error {
-		var project, reply uuid.UUID
-		if err := tx.QueryRow(ctx, "select project_id,reply_id from issue_requests where grant_id=$1 and owner_id=$2 and request_id=$3", a.Grant.ID, a.User.ID, id).Scan(&project, &reply); err != nil {
+		row, x, err := tx.loadRequest(ctx, a, in.Original, true)
+		if err != nil {
 			return err
 		}
-		if _, err := tx.allowRequest(ctx, project); err != nil {
+		// Recheck access even when a client retries a successful confirmation.
+		replayed, err := tx.replay(ctx, a, "confirm_issue_request", in, &out)
+		if err != nil || replayed {
 			return err
 		}
-		m, err := tx.GetMessage(ctx, reply)
-		if err != nil || m.UserID != a.User.ID {
-			return domain.ErrNotFound
+		preview := s.requestResult(row, x)
+		if preview.State == "created" {
+			out = preview
+			return tx.remember(ctx, a, out)
 		}
-		result = RequestResult{State: m.ChatMessage.State, URL: s.BaseURL() + "/codex/" + m.ChatMessage.ThreadID.String(), Reply: m.ChatMessage.Text, Error: m.ChatMessage.Error}
-		if m.ChatMessage.State == "done" {
-			result.State = "clarification"
-			for _, act := range chatMessage(m.ChatMessage).Actions {
-				switch act.State {
-				case "offered":
-					result.State = "confirmation"
-				case "done":
-					result.State, result.Issue = "created", act.Result
-				default:
-					result.State, result.Error = act.State, act.Error
-				}
-			}
+		if preview.State != "confirmation" || in.Revision != preview.Revision || !preview.CanConfirm {
+			return domain.Conflict("proposal_changed", "This proposal cannot be confirmed. Review the latest request in Goish.")
 		}
-		return nil
+		// Later turns may replace the original proposal. Never apply an older turn.
+		var superseded bool
+		if err = tx.QueryRow(ctx, "select exists(select 1 from chat_messages where thread_id=$1 and created_at>$2)", row.ThreadID, row.CreatedAt).Scan(&superseded); err != nil {
+			return err
+		}
+		if superseded {
+			return domain.Conflict("proposal_changed", "This proposal is no longer current")
+		}
+		msg := chatMessage(row)
+		if err = tx.commitRequested(ctx, x, row, &msg); err != nil {
+			return err
+		}
+		out = RequestResult{State: "created", Issue: msg.Actions[0].Result, URL: preview.URL}
+		return tx.remember(ctx, a, out)
 	})
-	return result, err
+	if err != nil {
+		return RequestResult{}, err
+	}
+	return out, nil
 }

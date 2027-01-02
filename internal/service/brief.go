@@ -164,7 +164,7 @@ Tracker: %[1]s/mcp (server name "goish"). When it is not connected yet, the pers
 
 ## Local agent workflow
 
-1. Send new requests verbatim with request_issue. Poll get_issue_request with the same request_id, then verify get_issue and get_task_context. Never fall back to direct creation. Clarify missing information and wait for explicit approval when needed.
+1. Send new requests verbatim with request_issue. Poll get_issue_request with the same request_id, then verify get_issue and get_task_context. Never fall back to direct creation. For confirmation, verify proposal against the original request, project, access, assignee, labels, priority, estimate, checklist and DoD. Search for duplicates. Only if can_confirm is true and the proposal matches, call confirm_issue_request with original_request_id, exact revision, verified=true and a new request_id. For sensitive or ambiguous actions, explain confirmation_reason and link chat_url for human review. Re-read the saved issue and report discrepancies without creating a duplicate.
 2. Move %[2]s to in_progress before starting. Re-read each transition. Use one commit when practical, titled "%[2]s: Short imperative description", without co-author trailers.
 3. Move to review immediately when implementation is ready. You perform this review yourself. Verify every checklist item and acceptance criterion. Check off only verified items. Return to in_progress for fixes.
 4. Deploy when authorized. Check the live version and commit links. Comment on each result, remaining limitations and reproduction steps. Record active minutes with set_issue_actual, excluding waits. Verify saved fields and immediately move to testing for the user.
