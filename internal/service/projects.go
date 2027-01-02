@@ -532,11 +532,11 @@ func (s *Service) SaveLogo(ctx context.Context, a *Actor, key string, version in
 		return tx.projectEvent(ctx, "project", p)
 	})
 }
-func (s *Service) Logo(ctx context.Context, a *Actor, key string) ([]byte, error) {
+func (s *Service) Logo(ctx context.Context, a *Actor, key string) ([]byte, bool, error) {
 	x, err := s.Allowed(ctx, a, key, ReadProject)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	data, err := s.q.GetProjectLogo(ctx, x.Project.ID)
-	return data, translate(err)
+	return data, x.Project.Visibility == "public", translate(err)
 }

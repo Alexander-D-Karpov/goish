@@ -1,10 +1,13 @@
 package web
 
 import (
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -114,20 +117,20 @@ func (s *Web) Mount(mux *http.ServeMux) {
 
 func (s *Web) statics(mux *http.ServeMux) {
 	send := func(path, kind, body string) {
-		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", kind)
 			w.Header().Set("Cache-Control", "public, max-age=3600")
-			_, _ = io.WriteString(w, body)
+			if path == "/manifest.webmanifest" || path == "/sw.js" {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+			sum := sha256.Sum256([]byte(body))
+			w.Header().Set("ETag", fmt.Sprintf(`W/"%x"`, sum[:12]))
+			http.ServeContent(w, r, "", time.Time{}, strings.NewReader(body))
 		})
 	}
 	send("/robots.txt", "text/plain; charset=utf-8", "User-agent: *\nDisallow: /api/\nDisallow: /do/\nDisallow: /auth/\nDisallow: /login\nDisallow: /search\nDisallow: /parts/\n")
 	send("/manifest.webmanifest", "application/manifest+json", `{"name":"goish","short_name":"goish","start_url":"/","display":"standalone","background_color":"#131417","theme_color":"#131417","icons":[{"src":"`+s.assets.URL("img/icon-192.png")+`","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"`+s.assets.URL("img/icon-512.png")+`","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}`)
-	worker := string(s.assets.raw("js/sw.js"))
-	mux.HandleFunc("GET /sw.js", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache")
-		_, _ = io.WriteString(w, strings.ReplaceAll(worker, "ICON", s.assets.URL("img/icon-192.png")))
-	})
+	send("/sw.js", "text/javascript; charset=utf-8", strings.ReplaceAll(string(s.assets.raw("js/sw.js")), "ICON", s.assets.URL("img/icon-192.png")))
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, s.assets.URL("img/icon.svg"), http.StatusFound)
 	})

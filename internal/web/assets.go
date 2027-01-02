@@ -13,7 +13,9 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"go.akarpov.ru/goish/internal/i18n"
 )
@@ -112,6 +114,7 @@ func (a *Assets) URL(name string) string { return "/assets/" + a.names[name] }
 func (a *Assets) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f, ok := a.files[strings.TrimPrefix(r.URL.Path, "/assets/")]
 	if !ok {
+		w.Header().Set("Cache-Control", "no-store")
 		http.NotFound(w, r)
 		return
 	}
@@ -119,15 +122,34 @@ func (a *Assets) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	h.Set("Content-Type", f.kind)
 	h.Set("X-Content-Type-Options", "nosniff")
+	// The hashed URL handles normal navigation. Validators avoid transferring
+	// the same resource again on explicit revalidation. Both encodings
+	// represent the same content, so use a weak validator.
+	h.Set("ETag", `W/"`+path.Base(r.URL.Path)+`"`)
+	body := f.body
 	if f.packed != nil {
 		h.Set("Vary", "Accept-Encoding")
-		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		if acceptsGzip(r.Header.Get("Accept-Encoding")) {
 			h.Set("Content-Encoding", "gzip")
-			_, _ = w.Write(f.packed)
-			return
+			body = f.packed
 		}
 	}
-	_, _ = w.Write(f.body)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
+}
+
+func acceptsGzip(header string) bool {
+	for item := range strings.SplitSeq(header, ",") {
+		coding, q, _ := strings.Cut(strings.TrimSpace(item), ";")
+		if strings.EqualFold(strings.TrimSpace(coding), "gzip") {
+			if q == "" {
+				return true
+			}
+			_, value, _ := strings.Cut(q, "=")
+			n, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+			return err == nil && n > 0 && n <= 1
+		}
+	}
+	return false
 }
 
 func (a *Assets) raw(name string) []byte { return a.files[a.names[name]].body }

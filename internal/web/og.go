@@ -192,7 +192,7 @@ func (s *Web) preview(w http.ResponseWriter, r *http.Request) {
 		}
 	case "i":
 		if c, err := s.svc.Card(r.Context(), guest, name); err == nil {
-			logo, _ := s.svc.Logo(r.Context(), guest, c.Project)
+			logo, _, _ := s.svc.Logo(r.Context(), guest, c.Project)
 			p = picture{Issue: true, Stub: c.Key(), Hue: c.Hue, Title: c.ProjectName, Logo: logo}
 		}
 	}

@@ -235,6 +235,15 @@ function showTiming() {
   const metric = name => nav.serverTiming?.find(m => m.name === name)?.duration;
   const server = metric("app"), wait = duration(nav.requestStart, nav.responseStart);
   const resources = perf.getEntriesByType("resource");
+  // Exclude API calls, user content, errors and opaque cross-origin entries.
+  const assets = resources.filter(r => r.name.startsWith(location.origin + "/assets/") &&
+    r.decodedBodySize > 0 && Number.isFinite(r.transferSize) && !(r.responseStatus >= 400));
+  if (assets.length) {
+    const cached = $("[data-assets-cached]", details), size = $("[data-assets-size]", details);
+    cached.textContent = `${assets.filter(r => r.transferSize === 0).length} / ${assets.length}`;
+    size.textContent = `${Math.ceil(assets.reduce((n, r) => n + r.transferSize, 0) / 1024)} ${t("KB")}`;
+    cached.parentElement.hidden = size.parentElement.hidden = false;
+  }
   const href = $('link[rel="stylesheet"]')?.href;
   const style = resources.find(r => r.name === href && r.responseEnd > 0);
   const fonts = resources.filter(r => /\.woff2?(\?|$)/.test(r.name) && r.responseEnd > 0);

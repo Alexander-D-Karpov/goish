@@ -18,6 +18,7 @@
 <link rel="icon" href="{{asset "img/icon.svg"}}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{asset "img/icon-192.png"}}">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="{{asset "fonts/mono-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{asset "fonts/golos-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
 {{if eq lang "ru"}}<link rel="preload" href="{{asset "fonts/golos-cyrillic.woff2"}}" as="font" type="font/woff2" crossorigin>{{end}}
 {{if not .User}}<script nonce="{{.Nonce}}">try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t } catch {}</script>{{end}}
@@ -107,6 +108,8 @@
 <h3>{{t "Phase durations"}}</h3>
 {{range opts "before" "Before request" "dns" "DNS lookup" "connect" "Connection incl. TLS" "wait" "Waiting for first byte" "server" "Server" "render" "Including HTML rendering" "transit" "Other waiting time" "download" "HTML download" "style" "Stylesheet request" "after" "From HTML receipt to first content"}}
 <div class="timing-row phase-{{.V}}" hidden><span>{{t .N}}</span><b data-ms="{{.V}}"></b></div>{{end}}
+<div class="timing-row" hidden><span>{{t "Static files from cache"}}</span><b data-assets-cached></b></div>
+<div class="timing-row" hidden><span>{{t "Static files transferred"}}</span><b data-assets-size></b></div>
 <small class="muted">{{t "Indented times are included above. Resources can load in parallel. First content marks when text or an image appeared."}}</small>
 </div></details>{{end}}
 

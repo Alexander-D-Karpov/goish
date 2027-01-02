@@ -87,12 +87,16 @@ func (s *Web) serveLogo(w http.ResponseWriter, r *http.Request) {
 	if a == nil {
 		a = service.Guest()
 	}
-	data, err := s.svc.Logo(r.Context(), a, strings.ToUpper(r.PathValue("key")))
+	data, public, err := s.svc.Logo(r.Context(), a, strings.ToUpper(r.PathValue("key")))
 	if err != nil {
 		s.api.Fail(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "image/png")
-	w.Header().Set("Cache-Control", "private, max-age=300")
+	if public {
+		w.Header().Set("Cache-Control", "private, max-age=300")
+	} else {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	_, _ = w.Write(data)
 }

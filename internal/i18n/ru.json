@@ -1,4 +1,6 @@
 {
+  "Static files from cache": "Статика из кеша",
+  "Static files transferred": "Передано статики",
   "%d checklist items and %d child issues are still open": "Не закрыты пункты чек-листа: %d, вложенные задачи: %d",
   "%d commit|%d commits": "%d коммит|%d коммита|%d коммитов",
   "%d day ago|%d days ago": "%d день назад|%d дня назад|%d дней назад",
