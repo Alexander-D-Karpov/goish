@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go.akarpov.ru/goish/internal/db"
+	"go.akarpov.ru/goish/internal/domain"
 	"go.akarpov.ru/goish/internal/service"
 )
 
@@ -96,6 +97,36 @@ func TestInboxNavigationCountsOnlyTriage(t *testing.T) {
 			html := b.String()
 			if !strings.Contains(html, `href="/inbox" aria-current="page"`) || strings.Contains(html, ">0<") || strings.Contains(html, ">2<") != (n > 0) || strings.Contains(html, ">11<") != (name == "inbox-tabs") || strings.Contains(html, ">13<") {
 				t.Fatalf("%s: %s", name, html)
+			}
+		}
+	}
+}
+
+func TestPanelCodexAnswers(t *testing.T) {
+	assets, err := loadAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := template.Must(template.New("").Funcs(functions("en", assets, time.Now)).ParseFS(templateFS, "templates/*.html"))
+	for _, public := range []bool{false, true} {
+		project := &Project{}
+		if public {
+			project.Visibility = "public"
+		}
+		for _, editable := range []bool{true, false} {
+			d := issueData{Analysis: service.AnalysisView{State: "ready", CanRevise: editable, Revision: 3, Result: &domain.Draft{Type: "task", Priority: "normal", Questions: []string{"A?", "B?"}}}}
+			d.Project = "DEMO"
+			d.Number = 7
+			v := View{User: &Person{}, Project: project, Data: d}
+			for _, name := range []string{"part/inside", "issue/props"} {
+				var b strings.Builder
+				if err := tmpl.ExecuteTemplate(&b, name, v); err != nil {
+					t.Fatal(err)
+				}
+				html := b.String()
+				if !strings.Contains(html, "B?") || (strings.Count(html, `name="answers:slots"`) == 2) != editable || strings.Contains(html, `name="confirm_public:b"`) != (editable && public) || strings.Contains(html, "/do/post/issues/DEMO-7/analysis/feedback") != editable {
+					t.Fatalf("%s public=%v editor=%v: %s", name, public, editable, html)
+				}
 			}
 		}
 	}

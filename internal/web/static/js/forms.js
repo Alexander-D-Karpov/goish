@@ -96,7 +96,7 @@ document.addEventListener("submit", async event => {
     if (!(error instanceof Failure)) console.error(error);
     if (form.classList.contains("assignment")) form.reset();
     blame(form, error);
-    if (error.code === "stale_version" || form.dataset.tick !== undefined) refresh(pageParts()).catch(() => {});
+    if (["stale_version", "changed_since"].includes(error.code) || form.dataset.tick !== undefined) refresh(pageParts(), current()?.url).catch(() => {});
   } finally {
     busy(form, false);
   }

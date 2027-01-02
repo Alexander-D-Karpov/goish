@@ -93,6 +93,15 @@ export function morph(from, to) {
   if (from.nodeName !== to.nodeName || idOf(from) !== idOf(to)) return from.replaceWith(to);
   if (from.nodeType !== Node.ELEMENT_NODE) return void (from.nodeValue !== to.nodeValue && (from.nodeValue = to.nodeValue));
   if (from.matches("dialog[open], [data-editor]:not([hidden]), [data-busy]")) return;
+  // Answers are positional. Never move a draft onto a different set of questions.
+  if (from.matches("form.feedback") && from.dataset.revision !== to.dataset.revision &&
+      $$("textarea", from).some(field => field.value.trim())) {
+    if (!$("[data-stale]", from)) {
+      from.prepend(make("div", { class: "notice warn", role: "alert", "data-stale": true }, from.dataset.changed));
+      $("button", from).disabled = true;
+    }
+    return;
+  }
   for (const { name } of [...from.attributes]) if (!to.hasAttribute(name) && !kept.has(name)) from.removeAttribute(name);
   for (const { name, value } of to.attributes) if (!kept.has(name) && from.getAttribute(name) !== value) from.setAttribute(name, value);
   if (from === document.activeElement && from.matches("textarea, input")) return;
