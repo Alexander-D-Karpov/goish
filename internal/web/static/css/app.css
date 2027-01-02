@@ -197,7 +197,7 @@ textarea.input { resize: vertical; line-height: 1.45 }
 .rail { flex: 0 0 44px; border: 0; border-right: 1px solid var(--line); background: none; padding: 12px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted) }
 .rail:hover { background: var(--soft); color: var(--ink) }
 .rail span:last-child { writing-mode: vertical-rl; font-weight: 600 }
-.card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; position: relative }
+.card { isolation: isolate; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; position: relative }
 .card:hover { border-color: var(--line-strong) }
 .card-top { display: flex; align-items: center; gap: 8px; padding-right: 8px; min-height: 26px }
 .stub { display: inline-flex; align-items: center; min-height: 22px; background: var(--pb); color: var(--pi); font: 600 12px/1 var(--mono); letter-spacing: -.02em; padding: 0 8px; border-radius: 4px; white-space: nowrap }
@@ -205,8 +205,8 @@ textarea.input { resize: vertical; line-height: 1.45 }
 .card .stub { border-radius: 5px 0 6px 0; margin: -1px 0 auto -1px; min-height: 24px }
 .card-top .pr { margin-left: auto }
 .card-title { padding: 6px 10px 8px; line-height: 1.38; overflow-wrap: anywhere; color: var(--ink) }
-.card-labels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px }
-.card-labels .tag { font-size: 11px; max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+.card-labels { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 5px 6px; padding: 0 10px 8px }
+.card-labels .tag { max-width: 100%; min-height: 20px; padding: 3px 6px; font-size: 11.5px; line-height: 1.3; white-space: normal; overflow-wrap: anywhere }
 .card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 0 8px 8px 10px; font-size: 12.5px; color: var(--muted); min-height: 30px }
 .card-meta > span:not(.who) { display: inline-flex; align-items: center; gap: 4px }
 .card-meta .i { width: 14px; height: 14px }
