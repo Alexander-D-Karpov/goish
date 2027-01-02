@@ -318,6 +318,10 @@ func TestVerifyRequestViaMCP(t *testing.T) {
 			if !ok || result["state"] != "created" {
 				t.Fatal(result)
 			}
+			if err := c.Close(); err != nil {
+				t.Fatal(err)
+			}
+			c = connect(t, base, tk.Secret)
 			if again, ok := call(t, c, "confirm_issue_request", input); !ok || again["issue"] != result["issue"] {
 				t.Fatal(again)
 			}

@@ -31,21 +31,22 @@ func TestRequestAuthorizationAndRejection(t *testing.T) {
 			ok(t, err)
 		}
 		task := must(s.StartChat(ctx, sent.Reply))(t)
-		if mode == "skip" {
+		switch mode {
+		case "skip":
 			ok(t, s.FinishChat(ctx, task, service.ChatReply{Actions: []service.ChatAction{{Title: "No", Project: "AEGO", Kind: "create_issue", Careful: true}}}, 1, 2))
 			must(s.ChatDecision(ctx, a, sent.Reply, 0, "skip"))(t)
 			must(s.ChatDecision(ctx, a, sent.Reply, 0, "apply"))(t)
 			if must(s.IssueRequest(ctx, user, user.Key))(t).State != "skipped" {
 				t.Fatal("decision forgotten")
 			}
-		} else if mode == "expired" {
+		case "expired":
 			if _, err := s.IssueRequest(ctx, user, user.Key); err == nil {
 				t.Fatal("expired grant could still poll")
 			}
 			if msg := must(s.Message(ctx, a, sent.Reply))(t); msg.State != "failed" {
 				t.Fatal(msg.State)
 			}
-		} else {
+		default:
 			if mode == "error" {
 				ok(t, s.FailChat(ctx, sent.Reply, "test failure"))
 			}
