@@ -73,6 +73,9 @@ func functions(lang string, assets *Assets, now func() time.Time) template.FuncM
 		return func(v any) string { return t(get(text(v))) }
 	}
 	return template.FuncMap{
+		"skillCommand": func(dir, base string) string {
+			return fmt.Sprintf("dir=\"$HOME/%s/skills/goish\" && mkdir -p \"$dir\" && curl -fsS '%s/docs/agents/goish/SKILL.md' -o \"$dir/SKILL.md.tmp\" && mv \"$dir/SKILL.md.tmp\" \"$dir/SKILL.md\"", dir, base)
+		},
 		"t": t, "lang": func() string { return lang },
 		"n":           func(key string, n any) string { return i18n.N(lang, key, number(n)) },
 		"kindName":    named(kindNames),

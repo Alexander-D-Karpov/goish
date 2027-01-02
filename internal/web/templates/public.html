@@ -45,5 +45,5 @@ codex mcp add goish --url {{.Data.Base}}/mcp --bearer-token-env-var GOISH_TOKEN<
 
 {{define "agent-install"}}<section class="stack"><h2>{{t "Local agent instructions"}}</h2>
 <p>{{t "Connect MCP first. Pick your client, install the skill and start a new session. Back up any local edits before updating."}} <a class="link" href="/docs/agents/goish/SKILL.md">SKILL.md</a></p>
-{{range $name,$dir := dict "Codex" ".codex" "Claude Code" ".claude" "OpenCode" ".config/opencode"}}{{$cmd := printf "dir=\"$HOME/%s/skills/goish\" && mkdir -p \"$dir\" && curl -fsS '%s/docs/agents/goish/SKILL.md' -o \"$dir/SKILL.md.tmp\" && mv \"$dir/SKILL.md.tmp\" \"$dir/SKILL.md\"" $dir $.Base}}
+{{range $name,$dir := dict "Codex" ".codex" "Claude Code" ".claude" "OpenCode" ".config/opencode"}}{{$cmd := skillCommand $dir $.Base}}
 <details><summary>{{$name}}</summary><div class="code">{{$cmd}}</div><button class="btn small" type="button" data-copy="{{$cmd}}">{{t "Copy command"}}</button></details>{{end}}</section>{{end}}

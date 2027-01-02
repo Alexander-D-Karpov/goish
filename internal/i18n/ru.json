@@ -1,4 +1,12 @@
 {
+  "Claude Code": "Claude Code",
+  "OpenCode": "OpenCode",
+  "Last activity": "Активность",
+  "Create an MCP token for your client or a REST token for scripts. Choose the projects and permissions it needs.": "Создайте токен MCP для клиента или REST для скриптов. Выберите нужные проекты и права.",
+  "Connect %s to MCP": "Подключите %s к MCP",
+  "Set GOISH_TOKEN in your client’s environment to the new MCP token. Then run this command.": "Задайте новый токен MCP в переменной окружения GOISH_TOKEN для клиента. Затем выполните команду.",
+  "Install or update the Goish skill": "Установите или обновите навык Goish",
+  "Back up any local changes before updating. Start a new session after installation.": "Сохраните копию своих правок перед обновлением. После установки начните новую сессию.",
   "Static files from cache": "Статика из кеша",
   "Static files transferred": "Передано статики",
   "%d checklist items and %d child issues are still open": "Не закрыты пункты чек-листа: %d, вложенные задачи: %d",
