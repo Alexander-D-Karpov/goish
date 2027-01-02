@@ -93,6 +93,8 @@ export function morph(from, to) {
   if (from.nodeName !== to.nodeName || idOf(from) !== idOf(to)) return from.replaceWith(to);
   if (from.nodeType !== Node.ELEMENT_NODE) return void (from.nodeValue !== to.nodeValue && (from.nodeValue = to.nodeValue));
   if (from.matches("dialog[open], [data-editor]:not([hidden]), [data-busy]")) return;
+  // Keep the attached files and draft when only the panel activity changes.
+  if (from.matches("form#composer") && from.dataset.draft === to.dataset.draft) return;
   // Answers are positional. Never move a draft onto a different set of questions.
   if (from.matches("form.feedback") && from.dataset.revision !== to.dataset.revision &&
       $$("textarea", from).some(field => field.value.trim())) {

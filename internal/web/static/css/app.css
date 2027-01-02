@@ -840,3 +840,27 @@ summary { cursor: pointer }
 .proposal-person .who { flex: none }
 .proposal-person span:last-child { min-width: 0 }
 .proposal .actions { flex-wrap: wrap }
+
+/* Issue panel */
+.panel-task { gap: 16px; min-width: 0 }
+.panel-task > h1 { font-size: 21px; line-height: 1.28; overflow-wrap: anywhere }
+.panel-task > .sec { margin: 0; padding-top: 16px }
+.panel-actions { flex-wrap: wrap; justify-content: space-between }
+.panel-actions [data-questions] { color: var(--link) }
+.panel-properties { border-block: 1px solid var(--line); padding: 8px 0 }
+.panel-fold > summary { cursor: pointer; font-weight: 500; padding: 8px 0; color: var(--muted) }
+.panel-fold > summary:hover, .panel-fold[open] > summary { color: var(--ink) }
+.panel-fold > summary span { margin-left: 12px; font-weight: 400 }
+.panel-task .log:empty, #panel-history:has(.log:empty), #panel-codex:not(:has(.box,.agent > *)) { display: none }
+.panel-task .agent:not(:empty), .panel-fold[open] > .log { margin-top: 12px }
+.panel-task .sec + .panel-fold, .panel-task > .panel-fold + .panel-fold { padding-top: 6px; border-top: 1px solid var(--line) }
+.panel-task .props > dd, .panel-task .props > dt { padding-block: 5px }
+.panel-task .prose { overflow-wrap: anywhere }
+.panel-properties .value { max-width: calc(100% + 14px); flex-wrap: wrap }
+.panel-properties .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+@media (max-width: 600px) {
+  .panel-properties .props { grid-template-columns: 90px minmax(0, 1fr) }
+  .panel-properties .menu-box > .menu-list { max-width: min(340px, calc(100vw - 54px)) }
+  .panel-task > .sec .rel { flex-wrap: wrap; column-gap: 6px }
+  .panel-task > .sec .rel .cut { flex-basis: 45% }
+}

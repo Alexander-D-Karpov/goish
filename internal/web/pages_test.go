@@ -124,6 +124,19 @@ func TestPanelCodexAnswers(t *testing.T) {
 					t.Fatal(err)
 				}
 				html := b.String()
+				if name == "part/inside" {
+					prev := -1
+					for _, part := range []string{"<h1>", "panel-actions", "data-questions", "panel-properties", "panel-discussion", "panel-codex", "prepared-DEMO-7", "part-agent"} {
+						if n := strings.Index(html, part); n <= prev {
+							t.Fatalf("missing or misplaced %s", part)
+						} else {
+							prev = n
+						}
+					}
+					if strings.Contains(html, "<dt>Status</dt>") || strings.Contains(html, `id="panel-codex" open`) {
+						t.Fatal("repeated status or expanded panel")
+					}
+				}
 				if !strings.Contains(html, "B?") || (strings.Count(html, `name="answers:slots"`) == 2) != editable || strings.Contains(html, `name="confirm_public:b"`) != (editable && public) || strings.Contains(html, "/do/post/issues/DEMO-7/analysis/feedback") != editable {
 					t.Fatalf("%s public=%v editor=%v: %s", name, public, editable, html)
 				}

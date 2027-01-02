@@ -63,6 +63,13 @@ if (supportsPanel) addEventListener("popstate", event => {
 
 // clicks maps data attributes to actions, one listener serves the whole page.
 const clicks = {
+  questions: button => {
+    const section = button.closest("dialog").querySelector("#panel-codex");
+    section.open = true;
+    const input = section.querySelector('textarea[name="answers:slots"]');
+    input?.focus({ preventScroll: true });
+    (input?.closest("label") || section).scrollIntoView({ block: "center" });
+  },
   themeSwitch: switchTheme,
   copy: b => copy(b.dataset.copyIssue ? `${location.origin}/i/${b.dataset.copyIssue}` : b.dataset.copy),
   shut: b => shut(b.closest("dialog")),
