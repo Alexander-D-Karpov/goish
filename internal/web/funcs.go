@@ -157,7 +157,6 @@ func functions(lang string, assets *Assets, now func() time.Time) template.FuncM
 		"notice":  func(n service.Notice) string { return noticeText(lang, n) },
 		"size":    func(n int64) string { return size(lang, n) },
 		"excerpt": func(s string) string { return markdown.Excerpt(s, 160) },
-		"total":   func(a, b int64) int64 { return a + b },
 		"same":    func(p *Project, key string) bool { return p != nil && p.Key == key },
 		"sameKey": func(p *service.ProjectView, key string) bool { return p != nil && p.Key == key },
 		"pickView": func(personal bool) string {

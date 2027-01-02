@@ -540,7 +540,7 @@ func (s *Service) Counters(ctx context.Context, a *Actor) (Counters, error) {
 	err := s.pool.QueryRow(ctx, `with mine as (select p.id, p.tz, p.owner_id = $1 or m.role = 'maintainer' as decides from projects p left join members m on m.project_id = p.id and m.user_id = $1
 			where p.archived_at is null and (p.owner_id = $1 or m.role in ('member', 'maintainer')))
 		select (select count(*) from issues i join mine on mine.id = i.project_id where mine.decides and i.intake = 'pending' and i.hidden_at is null)
-			+ (select count(*) from quarantine h join mine on mine.id = h.project_id where mine.decides and h.state = 'held'),
+			+ (select count(*) from complaints c join mine on mine.id = c.project_id where mine.decides and c.resolved_at is null),
 		(select count(*) from issues i join mine on mine.id = i.project_id where i.closed_at is null and i.intake = 'accepted' and i.hidden_at is null and i.assignee_id = $1 and i.due_on < (now() at time zone mine.tz)::date),
 		(select count(*) from issues i join mine on mine.id = i.project_id where i.closed_at is null and i.intake = 'accepted' and i.hidden_at is null and i.assignee_id is null)`, a.User.ID).
 		Scan(&c.Triage, &c.Overdue, &c.Unassigned)

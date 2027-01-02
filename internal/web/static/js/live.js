@@ -25,7 +25,7 @@ const full = later(() => {
   reload().catch(() => {});
   if ($("dialog.panel[open]")) issueChanged();
 }, 240);
-const side = later(() => refresh("side").catch(() => {}), 1200);
+const side = later(() => refresh(["inbox", "notifications", "held"].includes(page) ? "side,tabs" : "side").catch(() => {}), 1200);
 
 const issueChanged = later(() => {
   const now = current();
@@ -63,9 +63,14 @@ function handle(event) {
     case "memory":
       if (page === "memory" || page === "memory-entry") redraw(parts[page]);
       break;
+    case "triage":
+      if (page === "inbox") redraw("queue,tabs,detail,side");
+      else side();
+      break;
     case "notification":
-      side();
       if (page === "notifications") redraw("list,tabs,side,top");
+      else if (page === "inbox") redraw("queue,tabs,detail,side");
+      else side();
       break;
     case "idea":
       if (page === "ideas") redraw("list");

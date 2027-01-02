@@ -208,7 +208,7 @@ func (p *page) load() error {
 	if s := authn.Session(p.ctx()); s != nil {
 		p.view.CSRF = s.Csrf
 	}
-	if p.partial() != nil && !p.wants("side") {
+	if p.partial() != nil && !p.wants("side") && !(p.wants("tabs") && strings.HasPrefix(p.URL.Path, "/inbox")) {
 		return nil
 	}
 	var err error
@@ -284,6 +284,12 @@ func (p *page) write(status int, name string) error {
 			}
 			if err := tmpl.Execute(&b, p.view); err != nil {
 				return err
+			}
+			// Keep mobile navigation in sync with the sidebar on every partial update.
+			if part == "side" {
+				if err := t.ExecuteTemplate(&b, "tabbar", p.view); err != nil {
+					return err
+				}
 			}
 		}
 	} else {

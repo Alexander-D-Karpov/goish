@@ -280,6 +280,14 @@ func (tx *Tx) triage(ctx context.Context, x Access, i db.Issue, in TriageInput) 
 		if err := tx.ResolveComplaints(ctx, i.ID); err != nil {
 			return i, err
 		}
+		// A hidden issue no longer passes the stream's visibility check.
+		team, err := tx.Triagers(ctx, i.ProjectID)
+		if err != nil {
+			return i, err
+		}
+		if err := tx.refreshTriage(ctx, team); err != nil {
+			return i, err
+		}
 		if err := tx.audit(ctx, "issue.hide", tx.s.issueRef(x.Project, i).Key, &x.Project.ID, map[string]any{"reason": in.Note}); err != nil {
 			return i, err
 		}
@@ -445,6 +453,17 @@ type Complaint struct {
 	Reason  string     `json:"reason"`
 }
 
+// Refresh the queue independently of notification preferences. Never put
+// complaint details or a hidden issue identifier in the event.
+func (tx *Tx) refreshTriage(ctx context.Context, team []uuid.UUID) error {
+	for _, user := range team {
+		if _, err := tx.AddOutbox(ctx, db.AddOutboxParams{Kind: "triage", UserID: &user, Data: []byte("{}")}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Service) Complain(ctx context.Context, a *Actor, in Complaint) error {
 	_, err := run(ctx, s, a, "complain", in, func(tx *Tx) (bool, error) {
 		i, _, err := tx.open(ctx, in.Issue, ReadIssues)
@@ -465,6 +484,9 @@ func (s *Service) Complain(ctx context.Context, a *Actor, in Complaint) error {
 		}
 		team, err := tx.Triagers(ctx, i.ProjectID)
 		if err != nil {
+			return false, err
+		}
+		if err := tx.refreshTriage(ctx, team); err != nil {
 			return false, err
 		}
 		return true, tx.notify(ctx, "complaint", team, &i, map[string]any{"reason": in.Reason})

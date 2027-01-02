@@ -79,3 +79,24 @@ func TestAssigneeOptions(t *testing.T) {
 		}
 	}
 }
+
+func TestInboxNavigationCountsOnlyTriage(t *testing.T) {
+	assets, err := loadAssets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := template.Must(template.New("").Funcs(functions("en", assets, time.Now)).ParseFS(templateFS, "templates/*.html"))
+	for _, n := range []int64{0, 2} {
+		v := View{Name: "inbox", User: &Person{}, Counters: service.Counters{Triage: n, Unread: 11}}
+		for _, name := range []string{"part/side", "tabbar", "inbox-tabs"} {
+			var b strings.Builder
+			if err := tmpl.ExecuteTemplate(&b, name, v); err != nil {
+				t.Fatal(err)
+			}
+			html := b.String()
+			if !strings.Contains(html, `href="/inbox" aria-current="page"`) || strings.Contains(html, ">0<") || strings.Contains(html, ">2<") != (n > 0) || strings.Contains(html, ">11<") != (name == "inbox-tabs") || strings.Contains(html, ">13<") {
+				t.Fatalf("%s: %s", name, html)
+			}
+		}
+	}
+}

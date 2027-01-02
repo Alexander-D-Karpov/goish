@@ -734,3 +734,50 @@ func TestAgentMilestones(t *testing.T) {
 		t.Fatal("other agent")
 	}
 }
+
+func TestCountersMatchTriageQueue(t *testing.T) {
+	ctx := t.Context()
+	s := testkit.Service(t)
+	owner, other := testkit.User(t, s, "owner"), testkit.User(t, s, "other")
+	for _, project := range []string{"AEGO", "TERN"} {
+		testkit.Project(t, s, owner, project, true)
+	}
+	testkit.Project(t, s, other, "TEST", true)
+	check := func(a *service.Actor, want int64) {
+		t.Helper()
+		n := must(s.Counters(ctx, a))(t).Triage
+		q := must(s.Triage(ctx, a, "", service.Filter{}))(t)
+		if n != want || int(n) != len(q.Items)+len(q.Complaints) {
+			t.Fatalf("%s: %d pending, %d complaints, counter %d, want %d", a.User.Login, len(q.Items), len(q.Complaints), n, want)
+		}
+	}
+	check(owner, 0)
+	one := must(s.SubmitReport(ctx, other, "AEGO", service.SubmitReport{Text: "First report"}))(t)
+	two := must(s.SubmitReport(ctx, other, "TERN", service.SubmitReport{Text: "Second report"}))(t)
+	must(s.SubmitReport(ctx, owner, "TEST", service.SubmitReport{Text: "Different owner"}))(t)
+	held := must(s.SubmitReport(ctx, other, "AEGO", service.SubmitReport{Text: "https://a.test https://b.test https://c.test https://d.test https://e.test"}))(t)
+	if held.Intake != "held" {
+		t.Fatal("expected a quarantined report")
+	}
+	deliver(t, s)
+	check(owner, 2)
+	check(other, 1)
+	must(s.TriageIssue(ctx, owner, one.Key, service.TriageInput{Action: "accept", Version: one.Version, Severity: "major"}))(t)
+	check(owner, 1)
+	must(s.TriageIssue(ctx, owner, two.Key, service.TriageInput{Action: "decline", Version: two.Version, Note: "Not applicable"}))(t)
+	check(owner, 0)
+	if must(s.Counters(ctx, owner))(t).Unread == 0 {
+		t.Fatal("expected independent unread notifications")
+	}
+	ok(t, s.Complain(ctx, other, service.Complaint{Issue: one.Key, Reason: "Wrong content"}))
+	check(owner, 1)
+	latest := must(s.Issue(ctx, owner, one.Key))(t)
+	must(s.TriageIssue(ctx, owner, one.Key, service.TriageInput{Action: "hide", Version: latest.Version, Note: "Moderation"}))(t)
+	check(owner, 0)
+	var count int
+	ok(t, s.Pool().QueryRow(ctx, `select count(*) from outbox where kind='triage' and user_id=$1
+		and project_id is null and issue_id is null and data='{}'::jsonb`, owner.User.ID).Scan(&count))
+	if count != 2 {
+		t.Fatalf("expected two private queue refreshes, got %d", count)
+	}
+}

@@ -150,7 +150,7 @@ export async function reload() {
   if (document.body.dataset.leaving || $("form[data-go] [aria-busy=true]")) return;
   if (res.redirected || !res.ok) return location.reload();
   const page = new DOMParser().parseFromString(await res.text(), "text/html");
-  for (const id of ["main", "part-side"]) {
+  for (const id of ["main", "part-side", "part-tabbar"]) {
     const [old, next] = [document.getElementById(id), page.getElementById(id)];
     if (old && next) morph(old, next);
   }
