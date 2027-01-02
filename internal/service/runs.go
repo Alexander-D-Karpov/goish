@@ -240,17 +240,18 @@ func (s *Service) Runs(ctx context.Context, a *Actor, key string, limit int) ([]
 
 // AgentPlace is one project as the agent sees it during a run.
 type AgentPlace struct {
-	Calibration []Calibration
-	ID          uuid.UUID
-	Key         string
-	Name        string
-	Text        string
-	Labels      []string
-	Public      bool
-	Rules       string
-	Memory      string
-	Repository  *db.Repository
-	Folders     []string
+	Calibration    []Calibration
+	ID             uuid.UUID
+	Key            string
+	Name           string
+	Text           string
+	Labels         []string
+	CanCreateLabel bool
+	Public         bool
+	Rules          string
+	Memory         string
+	Repository     *db.Repository
+	Folders        []string
 }
 
 // Places describes projects for the agent; code opens only when the policy and the person both allow it.
@@ -271,6 +272,7 @@ func (s *Service) Places(ctx context.Context, a *Actor, ids []uuid.UUID) ([]Agen
 			if err != nil {
 				return nil, err
 			}
+			v.CanCreateLabel = x.Can(Configure)
 			if x.Member {
 				if v.Calibration, err = s.calibration(ctx, id); err != nil {
 					return nil, err

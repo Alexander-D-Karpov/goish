@@ -260,6 +260,7 @@
   "Choose issue, project or tree": "Выберите issue, project или tree",
   "Choose issues of one project": "Выберите задачи одного проекта",
   "Choose labels of this project": "Выберите метки этого проекта",
+  "Choose up to three labels": "Выберите не больше трёх меток",
   "Choose low, medium or high": "Выберите low, medium или high",
   "Choose members of this project": "Выберите участников этого проекта",
   "Choose pending, pass or fail": "Выберите pending, pass или fail",

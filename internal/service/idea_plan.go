@@ -148,7 +148,11 @@ func (tx *Tx) planAction(ctx context.Context, act ChatAction, public bool) ([]Is
 		if !isWork(act.Type) {
 			return nil, domain.ErrInvalid
 		}
-		i, err := tx.createIssue(ctx, x, CreateIssue{Type: act.Type, Title: act.Title, Body: act.Body, Priority: act.Priority, Severity: act.Severity, Estimate: act.Estimate, Group: act.Group, Checklist: act.Checklist, DueOn: act.DueOn})
+		labels, err := tx.chatLabels(ctx, x, act)
+		if err != nil {
+			return nil, err
+		}
+		i, err := tx.createIssue(ctx, x, CreateIssue{Labels: labels, Type: act.Type, Title: act.Title, Body: act.Body, Priority: act.Priority, Severity: act.Severity, Estimate: act.Estimate, Group: act.Group, Checklist: act.Checklist, DueOn: act.DueOn})
 		if err != nil {
 			return nil, err
 		}

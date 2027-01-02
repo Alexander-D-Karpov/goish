@@ -110,10 +110,10 @@ func TestIssueRequest(t *testing.T) {
 			t.Fatal("not waiting")
 		}
 		task := must(s.StartChat(ctx, sent.Reply))(t)
-		if !task.Requested || task.Last != client || len(task.Places) != 1 || task.Places[0].Key != "AEGO" {
+		if !task.Requested || task.Last != client || len(task.Places) != 1 || task.Places[0].Key != "AEGO" || task.Places[0].CanCreateLabel {
 			t.Fatal("context")
 		}
-		act := service.ChatAction{Kind: "create_issue", Project: "AEGO", Title: client, Priority: "normal", Estimate: &domain.Estimate{Min: 10, Likely: 15, Max: 25, Reason: "test"}, Careful: n == 1}
+		act := service.ChatAction{Kind: "create_issue", Project: "AEGO", Title: client, Labels: []string{"Documentation"}, Priority: "normal", Estimate: &domain.Estimate{Min: 10, Likely: 15, Max: 25, Reason: "test"}, Careful: n == 1}
 		if n == 3 {
 			ok(t, s.RevokeToken(ctx, owner, tok.ID))
 		}
@@ -147,6 +147,30 @@ func TestIssueRequest(t *testing.T) {
 			if got := get(); got.State != "created" || got.Issue != []string{"AEGO-1", "AEGO-2", "AEGO-3"}[n] || must(s.Card(ctx, a, got.Issue))(t).Title != client {
 				t.Fatal(got)
 			}
+			detail := must(s.Issue(ctx, a, get().Issue))(t)
+			if len(detail.Labels) != 1 || detail.Labels[0].Name != "Documentation" {
+				t.Fatal(detail.Labels)
+			}
 		}
+	}
+}
+
+func TestPrepareChatLabels(t *testing.T) {
+	project := service.AgentPlace{Labels: []string{"Documentation", "Интерфейс", "Агенты"}, CanCreateLabel: true}
+	act := service.ChatAction{Labels: []string{"GoDoc", "docs", "UI"}, NewLabel: "Документация"}
+	if err := project.PrepareLabels(&act); err != nil || len(act.Labels) != 2 || act.Labels[0] != "Documentation" || act.Labels[1] != "Интерфейс" || act.NewLabel != "" {
+		t.Fatalf("aliases: %+v %v", act, err)
+	}
+	for _, bad := range []service.ChatAction{{}, {Labels: []string{"missing"}}, {Labels: []string{"docs", "ui", "codex"}, NewLabel: "Переводы"}, {NewLabel: "GO-1/auth"}} {
+		if err := project.PrepareLabels(&bad); err == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+	project.CanCreateLabel = false
+	if project.PrepareLabels(&service.ChatAction{NewLabel: "Browser"}) == nil {
+		t.Fatal("allowed creating a label without permission")
+	}
+	if err := project.PrepareLabels(&service.ChatAction{Labels: []string{"UI"}}); err != nil {
+		t.Fatal(err)
 	}
 }

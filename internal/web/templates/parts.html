@@ -26,6 +26,7 @@
 {{define "card"}}{{$v := .View}}{{with .C}}<div class="card hue-{{.Hue}}" id="card-{{.ID}}" data-id="{{.ID}}" data-ref="{{.Key}}" data-version="{{.Version}}">
 <span class="card-top"><a class="stub" href="/i/{{.Key}}" tabindex="-1">{{.Key}}</a>{{template "pr" .Priority}}</span>
 <a class="card-title" href="/i/{{.Key}}" draggable="false">{{.Title}}</a>
+{{with .Labels}}<span class="card-labels">{{range .}}<span class="tag hue-{{.Hue}} tinted">{{.Name}}</span>{{end}}</span>{{end}}
 <span class="card-meta">
 {{- if eq .Type "epic"}}<span>{{typeName .Type}}</span>{{end}}
 {{- if .Due}}<span{{if .Overdue}} class="danger"{{end}}>{{due .Due}}</span>{{end}}

@@ -205,6 +205,8 @@ textarea.input { resize: vertical; line-height: 1.45 }
 .card .stub { border-radius: 5px 0 6px 0; margin: -1px 0 auto -1px; min-height: 24px }
 .card-top .pr { margin-left: auto }
 .card-title { padding: 6px 10px 8px; line-height: 1.38; overflow-wrap: anywhere; color: var(--ink) }
+.card-labels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px }
+.card-labels .tag { font-size: 11px; max-width: 100%; white-space: normal; overflow-wrap: anywhere }
 .card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 0 8px 8px 10px; font-size: 12.5px; color: var(--muted); min-height: 30px }
 .card-meta > span:not(.who) { display: inline-flex; align-items: center; gap: 4px }
 .card-meta .i { width: 14px; height: 14px }
