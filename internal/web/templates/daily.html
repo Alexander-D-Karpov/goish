@@ -19,7 +19,7 @@
 
 {{define "filter"}}<details class="menu-box end"><summary class="btn"{{if .Data.Filter.Active}} aria-pressed="true"{{end}}>{{template "i" "filter"}}<span class="wide">{{t "Filter"}}</span><span class="sr">{{t "Filter"}}</span></summary><div class="menu-list">{{template "filter-form" .}}</div></details>{{end}}
 
-{{define "plan"}}<header class="bar plan-head"><h1>{{t "My plan"}}</h1>{{template "scope" .}}<span class="grow"></span>{{template "timing"}}{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
+{{define "plan"}}<header class="bar plan-head"><h1>{{t "My plan"}}</h1>{{template "scope" .}}<span class="grow"></span>{{template "filter" .}}{{template "new" .}}{{template "me" .}}</header>
 {{template "plan/sub" .}}
 {{template "column-tabs" (dict "Data" .Data "Page" .)}}
 {{template "plan/board" .}}{{end}}

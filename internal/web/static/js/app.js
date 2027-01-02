@@ -218,27 +218,56 @@ if (location.hash.startsWith("#c-")) document.getElementById(location.hash.slice
 if (current() && !user) $$("form[data-do]").forEach(f => f.remove());
 if (user && "serviceWorker" in navigator && document.body.dataset.push) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
-// Navigation timing is local. Proxy, transit and scheduling time cannot be separated exactly.
+// Milestones share the navigation clock. Only subtract endpoints of the same
+// phase: connections can be reused and the first paint can precede load or HTML end.
 function showTiming() {
-  const details = $(".timing");
-  const nav = performance.getEntriesByType("navigation")[0];
+  const details = $(".timing"), perf = window.performance;
+  const nav = perf?.getEntriesByType?.("navigation")[0];
   if (!details || !nav) return;
+  const duration = (start, end) => start > 0 && end >= start ? end - start : undefined;
   const metric = name => nav.serverTiming?.find(m => m.name === name)?.duration;
-  const server = metric("app"), ttfb = nav.responseStart - nav.requestStart;
-  const values = { server, render: metric("render"), ttfb, network: ttfb - server,
-    paint: performance.getEntriesByName("first-contentful-paint")[0]?.startTime, total: nav.loadEventEnd };
-  for (const el of $$("[data-ms]", details)) {
-    const ms = values[el.dataset.ms];
-    if (Number.isFinite(ms)) el.textContent = t("%d ms", Math.max(0, Math.round(ms)));
+  const server = metric("app"), wait = duration(nav.requestStart, nav.responseStart);
+  const resources = perf.getEntriesByType("resource");
+  const href = $('link[rel="stylesheet"]')?.href;
+  const style = resources.find(r => r.name === href && r.responseEnd > 0);
+  const fonts = resources.filter(r => /\.woff2?(\?|$)/.test(r.name) && r.responseEnd > 0);
+  const values = {
+    first: nav.responseStart, html: nav.responseEnd,
+    css: style?.responseEnd, fonts: fonts.length ? Math.max(...fonts.map(r => r.responseEnd)) : undefined,
+    total: nav.loadEventEnd || nav.loadEventStart,
+    before: nav.requestStart, dns: duration(nav.domainLookupStart, nav.domainLookupEnd),
+    connect: duration(nav.connectStart, nav.connectEnd), wait, server, render: metric("render"),
+    transit: wait >= server ? wait - server : undefined,
+    download: duration(nav.responseStart, nav.responseEnd),
+    style: duration(style?.startTime, style?.responseEnd)
+  };
+  function render(paint) {
+    values.paint = paint;
+    values.after = duration(nav.responseEnd, paint);
+    for (const el of $$("[data-ms]", details)) {
+      const name = el.dataset.ms, ms = values[name];
+      if (!Number.isFinite(ms) || ms < 0 || (!ms && ["before", "connect", "dns", "first", "html", "paint", "total"].includes(name))) continue;
+      el.textContent = t("%d ms", Math.round(ms));
+      const row = el.closest(".timing-row");
+      if (row) row.hidden = false;
+    }
   }
+  const fcp = "first-contentful-paint";
+  const paint = perf.getEntriesByName(fcp)[0];
+  render(paint?.startTime);
   details.hidden = false;
   document.addEventListener("click", e => { if (!details.contains(e.target)) details.open = false; });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") details.open = false; });
-  if (!values.paint && window.PerformanceObserver?.supportedEntryTypes?.includes("paint")) {
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && details.open) {
+      details.open = false;
+      $("summary", details).focus();
+    }
+  });
+  if (!paint && window.PerformanceObserver?.supportedEntryTypes?.includes("paint")) {
     const observer = new PerformanceObserver(list => {
-      const paint = list.getEntries().find(e => e.name === "first-contentful-paint");
-      if (!paint) return;
-      $("[data-ms=paint]", details).textContent = t("%d ms", Math.round(paint.startTime));
+      const entry = list.getEntries().find(e => e.name === fcp);
+      if (!entry) return;
+      render(entry.startTime);
       observer.disconnect();
     });
     observer.observe({ type: "paint", buffered: true });

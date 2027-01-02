@@ -1,5 +1,6 @@
 {{define "head"}}<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" fetchpriority="high" href="{{asset "css/app.css"}}">
 <title>{{.Title}}{{if ne .Title "goish"}} | goish{{end}}</title>
 <meta name="description" content="{{.Meta.Description}}">
 {{if .Meta.Index}}<link rel="canonical" href="{{.Meta.URL}}">{{else}}<meta name="robots" content="noindex">{{end}}
@@ -19,7 +20,6 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="{{asset "fonts/golos-latin.woff2"}}" as="font" type="font/woff2" crossorigin>
 {{if eq lang "ru"}}<link rel="preload" href="{{asset "fonts/golos-cyrillic.woff2"}}" as="font" type="font/woff2" crossorigin>{{end}}
-<link rel="stylesheet" href="{{asset "css/app.css"}}">
 {{if not .User}}<script nonce="{{.Nonce}}">try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t } catch {}</script>{{end}}
 <script type="importmap" nonce="{{.Nonce}}">{{imports}}</script>
 <link rel="modulepreload" href="{{asset "js/core.js"}}">
@@ -38,7 +38,8 @@
 <head>{{template "head" .}}</head>
 {{template "body" .}}
 <div class="frame{{if .Quiet}} quiet{{end}}">
-{{template "part/side" .}}
+<div class="site-navigation"><div class="site-row"><a class="brand" href="/">goish</a>{{template "timing"}}</div>
+{{template "part/side" .}}</div>
 <main class="main" id="main">{{.Body}}</main>
 {{template "tabbar" .}}
 </div>
@@ -51,7 +52,7 @@
 <head>{{template "head" .}}</head>
 {{template "body" .}}
 <header class="top"><a class="brand" href="/">goish</a>
-<span class="grow"></span>
+<span class="grow"></span>{{template "timing"}}
 <button class="btn plain icon" type="button" data-theme-switch aria-label="{{t "Switch theme"}}">{{template "i" "moon"}}</button>
 {{with .User}}<a class="btn plain" href="/">{{template "who" (dict "ID" .ID "Name" .Login)}}{{.Login}}</a>{{else}}<a class="btn primary" href="/login?next={{$.Here}}">{{t "Sign in"}}</a>{{end}}
 </header>
@@ -61,7 +62,6 @@
 </html>{{end}}
 
 {{define "part/side"}}<aside class="side" id="part-side">
-<a class="brand" href="/">goish</a>
 <a class="find" href="/search" data-palette>{{template "i" "search"}}<span class="grow">{{t "Search or key"}}</span><span class="kbd">/</span></a>
 {{$on := on .Name}}
 <nav class="nav" aria-label="{{t "Main"}}">
@@ -96,11 +96,17 @@
 {{define "new"}}<a class="btn primary wide" href="/new{{with .Project}}?project={{.Key}}{{end}}" data-modal>{{template "i" "plus"}}{{t "New issue"}}</a>{{end}}
 
 {{define "timing"}}<details class="timing num" hidden>
-<summary title="{{t "Page load"}}" aria-label="{{t "Page load"}}"><span data-ms="total"></span></summary>
-<div class="box stack"><strong>{{t "Page load"}}</strong>
-{{range opts "server" "Server" "render" "Including HTML rendering" "ttfb" "Waiting for first byte" "network" "Transport and proxies (estimate)" "paint" "First content on screen" "total" "Page loaded"}}
-<div class="row"><span class="grow">{{t .N}}</span><b data-ms="{{.V}}">—</b></div>{{end}}
-<small class="muted">{{t "First byte includes server time. Paint and load are measured from navigation start."}}</small></div></details>{{end}}
+<summary title="{{t "Page load"}}"><span class="sr">{{t "Page load"}} </span><span data-ms="total">—</span></summary>
+<div class="box">
+<strong>{{t "Page load"}}</strong>
+<h3>{{t "Time from navigation start"}}</h3>
+{{range opts "first" "First byte" "html" "HTML received" "css" "Stylesheet loaded" "fonts" "Last font loaded" "paint" "First content on screen" "total" "Page loaded"}}
+<div class="timing-row" hidden><span>{{t .N}}</span><b data-ms="{{.V}}"></b></div>{{end}}
+<h3>{{t "Phase durations"}}</h3>
+{{range opts "before" "Before request" "dns" "DNS lookup" "connect" "Connection incl. TLS" "wait" "Waiting for first byte" "server" "Server" "render" "Including HTML rendering" "transit" "Other waiting time" "download" "HTML download" "style" "Stylesheet request" "after" "From HTML receipt to first content"}}
+<div class="timing-row phase-{{.V}}" hidden><span>{{t .N}}</span><b data-ms="{{.V}}"></b></div>{{end}}
+<small class="muted">{{t "Indented times are included above. Resources can load in parallel. First content marks when text or an image appeared."}}</small>
+</div></details>{{end}}
 
 {{define "side-project"}}{{with .P}}<div class="side-project hue-{{.Hue}}{{if not $.Pin}} is-pinned{{end}}" id="nav-project-{{.Key}}">
 <a href="/p/{{.Key}}/board"{{if and $.View.Quiet (same $.View.Project .Key)}} aria-current="page"{{end}}>{{if .HasLogo}}{{template "logo" .}}{{else}}<span class="pk" aria-hidden="true"></span>{{end}}<span class="cut">{{.Name}}</span>{{with .Open}}<b>{{.}}</b>{{end}}</a>

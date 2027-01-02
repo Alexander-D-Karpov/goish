@@ -360,7 +360,7 @@ body { margin: 0 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .skip { position: absolute; left: 12px; top: -60px; z-index: 50 }
 .skip:focus { top: 12px }
-.side { position: sticky; top: 0; height: 100vh; overflow-y: auto }
+.side { flex: 1; min-height: 0; padding-top: 0; overflow-y: auto }
 .side .side-foot form { margin: 0 }
 form { margin: 0 }
 form.inline { display: contents }
@@ -763,16 +763,35 @@ summary { cursor: pointer }
   .usage-head .seg > * { font-size: 12px }
 }
 
-.timing { position: relative; font-size: 12px; color: var(--muted) }
-.timing summary { list-style: none; padding: 7px 4px; border-radius: 5px; white-space: nowrap }
+.site-navigation { position: sticky; top: 0; display: flex; flex-direction: column; min-width: 0; height: 100dvh; background: var(--surface); z-index: 21 }
+.site-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 8px 10px; border-right: 1px solid var(--line) }
+.site-row .brand { padding-block: 6px }
+.timing { position: relative; color: var(--muted); font-size: 12px; z-index: 40 }
+.timing summary { display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 5px; white-space: nowrap; list-style: none; cursor: pointer }
+.timing summary::before { content: ""; width: 10px; height: 10px; border-radius: 100%; border: 1.3px solid currentColor; background: linear-gradient(currentColor,currentColor) center 2px/1px 4px no-repeat, linear-gradient(currentColor,currentColor) 5px center/3px 1px no-repeat }
 .timing summary:hover, .timing[open] summary { background: var(--soft); color: var(--ink) }
-.timing .box { position: absolute; z-index: 40; right: 0; top: 100%; width: min(320px, 92vw); gap: 8px; color: var(--ink); font-size: 13px; box-shadow: 0 4px 20px #0003 }
-.timing b { white-space: nowrap }
-.catalog .timing { width: fit-content; margin: 12px 0 0 auto }
-.catalog .timing .box { bottom: 100%; top: auto }
-@media (max-width: 940px) {
-  .timing .box, .catalog .timing .box { position: fixed; top: 70px; right: 4vw; bottom: auto }
+.timing .box { position: absolute; top: calc(100% + 4px); right: 0; width: min(356px, calc(100vw - 24px)); max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; color: var(--ink); font-size: 13px; box-shadow: var(--shadow) }
+.site-row .timing .box { left: 0; right: auto }
+.timing strong { font-size: 15px }
+.timing h3 { font-size: 12px; margin: 12px 0 4px; color: var(--muted); font-weight: 500 }
+.timing h3:not(:first-of-type) { border-top: 1px solid var(--line); padding-top: 12px }
+.timing-row { display: flex; justify-content: space-between; gap: 12px; padding-block: 3px }
+.timing-row b { white-space: nowrap; font-weight: 600 }
+.timing :is(.phase-dns,.phase-connect,.phase-server,.phase-transit,.phase-render) { padding-left: 12px; font-size: 12px; color: var(--text) }
+.timing .phase-render { padding-left: 24px }
+.timing small { display: block; margin-top: 12px; line-height: 1.5; font-size: 12px }
+@media (max-width: 719px) {
+  .site-navigation { position: relative; height: auto; flex: none }
+  .site-row { padding: 0 10px; border: 0; border-bottom: 1px solid var(--line) }
+  .site-row .brand { font-size: 14px }
+  .typing .site-navigation { display: none }
+  .top { gap: 5px; padding: 8px 10px }
+  .top .brand { font-size: 16px }
+  .top .btn { padding-inline: 8px }
+  .timing .box, .site-row .timing .box { position: fixed; inset: 66px 12px auto; width: auto }
+  .site-row .timing .box { top: 40px; max-height: calc(100dvh - 116px) }
 }
+@media print { .site-navigation, .timing { display: none } }
 
 .side-project { display:flex; align-items:center; min-width:0; border-radius:6px }
 .side-project > a { flex:1; min-width:0 }

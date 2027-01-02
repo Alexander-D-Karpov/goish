@@ -311,6 +311,10 @@ func (p *page) write(status int, name string) error {
 	h.Set("Cache-Control", "private, no-store")
 	h.Set("Vary", "Cookie, X-Part, Accept-Language")
 	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'nonce-"+p.view.Nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'"+p.formTargets()+"; base-uri 'none'; frame-ancestors 'none'")
+	if p.partial() == nil {
+		// Let the browser start the render-blocking stylesheet as soon as headers arrive.
+		h.Add("Link", "<"+p.web.assets.URL("css/app.css")+">; rel=preload; as=style")
+	}
 	if !p.started.IsZero() {
 		end := time.Now()
 		h.Set("Server-Timing", fmt.Sprintf("app;dur=%.2f, render;dur=%.2f", end.Sub(p.started).Seconds()*1000, end.Sub(render).Seconds()*1000))
