@@ -272,7 +272,48 @@ func (p *page) leave(in service.Authorize, v url.Values) error {
 	return p.redirect(u.String())
 }
 
+type chatStyle struct {
+	Hue     string
+	Labels  map[string]string
+	Avatars map[string]string
+}
+
+// Resolve presentation data once per project, using the current viewer's access.
+// A saved action may outlive a membership or refer to a project still being created.
+func (p *page) chatStyles(messages []service.ChatMessage) map[string]chatStyle {
+	styles := make(map[string]chatStyle)
+	for _, m := range messages {
+		for _, a := range m.Actions {
+			key := a.Project
+			if _, ok := styles[key]; ok || key == "" {
+				continue
+			}
+			styles[key] = chatStyle{}
+			x, err := p.web.svc.Allowed(p.ctx(), p.actor, key, service.ReadProject)
+			if err != nil {
+				continue
+			}
+			style := chatStyle{Hue: x.Project.Hue, Labels: map[string]string{}, Avatars: map[string]string{}}
+			if labels, err := p.web.svc.Labels(p.ctx(), p.actor, key); err == nil {
+				for _, l := range labels {
+					style.Labels[l.Name] = l.Hue
+				}
+			}
+			if x.Member {
+				if members, err := p.web.svc.Members(p.ctx(), p.actor, key); err == nil {
+					for _, u := range members {
+						style.Avatars[u.Login] = u.ID.String()
+					}
+				}
+			}
+			styles[key] = style
+		}
+	}
+	return styles
+}
+
 type chatData struct {
+	Styles       map[string]chatStyle
 	Planned      bool
 	Planning     bool
 	Latest       uuid.UUID
@@ -312,6 +353,7 @@ func (p *page) chat() error {
 			return err
 		}
 		d.Thread, d.Messages = &thread, list
+		d.Styles = p.chatStyles(list)
 		d.Planning = thread.IdeaVersion > 0
 		if d.Planning && len(list) > 0 {
 			last := list[len(list)-1]

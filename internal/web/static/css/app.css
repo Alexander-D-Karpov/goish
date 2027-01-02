@@ -829,3 +829,14 @@ summary { cursor: pointer }
   .board .col-head { flex:none; position:sticky; top:0; background:var(--bg); z-index:1 }
   .board .cards { flex:1 0 auto }
 }
+
+/* Fields shared by proposed and created issues in chat. */
+.items > li.proposal { flex-wrap: wrap; align-items: flex-start; gap: 12px }
+.proposal .proposal-main { min-width: min(220px, 100%); max-width: 100%; gap: 8px; overflow-wrap: anywhere }
+.proposal-fields { gap: 6px 8px }
+.proposal-fields .tag, .proposal-fields .stub { max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+.proposal-fields .proposed-label { border: 1px dashed var(--line-strong); background: transparent }
+.proposal-person { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 9px 2px 2px; background: var(--soft); border-radius: 14px; color: var(--ink); font-weight: 500 }
+.proposal-person .who { flex: none }
+.proposal-person span:last-child { min-width: 0 }
+.proposal .actions { flex-wrap: wrap }
